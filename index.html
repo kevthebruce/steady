@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Steady</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Steady">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f5785">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#111317);--card:light-dark(#ffffff,#1a1d23);--ink:light-dark(#15171c,#e8eaee);--mute:light-dark(#5b616c,#9aa1ad);--line:light-dark(#dde1e7,#2a2f38);--acc:light-dark(#2f5785,#8db0db);--onacc:light-dark(#ffffff,#111317);--accbg:light-dark(#e3eaf3,#1f2a39)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 18px 48px}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.15}
+h1{font-size:36px}h2{font-size:22px;margin-bottom:6px}
+.tag{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.lab{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.quote{font:22px/1.35 Marcellus,Georgia,serif;margin:0}.who{color:var(--mute);font-size:14px;margin-top:8px}
+.go{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;border-radius:18px;background:var(--acc);color:var(--onacc);font:22px Marcellus,Georgia,serif;text-decoration:none;margin:18px 0}
+.btn{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--acc);background:var(--card);color:var(--acc);font:inherit;font-weight:600;cursor:pointer;margin-top:10px}
+.btn.pri{background:var(--acc);color:var(--onacc)}
+p{margin:6px 0}
+textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
+.ok{color:var(--acc);font-weight:600}
+</style></head><body>
+<div class="wrap">
+<h1>Steady</h1>
+<div class="tag" id="dt"></div>
+
+<div class="card"><div class="lab" id="ql">Today's line</div><p class="quote" id="q"></p><div class="who" id="w"></div></div>
+
+<a class="go" id="go" href="https://claude.ai/artifact/WS3mgAVuUKchzDG88XxGbV" target="_blank" rel="noopener">Open my check-in</a>
+
+<div class="card" id="rem"></div>
+</div>
+<script>
+const VAPID='BLtujquCe98tLb3hPT5y5RYOQ63mKEv8VoGVlUaxC8vqwY8hw6H2_9lgylKGtVLF9GR4w7Xso8kXQ5aeTAnoV4U';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date(),evening=new URLSearchParams(location.search).get('t')==='pm'||now.getHours()>=15;
+$('#dt').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+$('#go').textContent=evening?'Open my evening check-in':'Open my morning check-in';
+// Same line Steady shows on the morning screen: day number since 1970, modulo the list.
+const dayNo=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)/864e5);
+fetch('quotes.json').then(r=>r.json()).then(L=>{const q=L[dayNo%L.length];$('#q').textContent=q[0];$('#w').textContent=q[1]}).catch(()=>{});
+
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const code=sub=>'STEADY:'+btoa(JSON.stringify(sub));
+let reg=null;
+
+function showOn(sub){const c=code(sub.toJSON?sub.toJSON():sub),sent=localStorage.getItem('steady-sent')===c;
+ $('#rem').innerHTML=`<h2>Reminders</h2><p class="ok">On for this iPhone: 9:30am and 7pm.</p>${sent?'<p class="tag">Setup code already sent. You\'re all set.</p>':`<p>One last step. Copy this code and paste it into the Steady thread in Claude. After that you never need it again.</p><textarea id="cd" readonly>${esc(c)}</textarea><button class="btn pri" id="cp">Copy code</button><button class="btn" id="dn">I've pasted it</button>`}`;
+ const cp=$('#cp');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(c);cp.textContent='Copied'}catch(e){$('#cd').select();document.execCommand('copy');cp.textContent='Copied'}};
+ const dn=$('#dn');if(dn)dn.onclick=()=>{localStorage.setItem('steady-sent',c);showOn(sub)}}
+
+async function turnOn(){const b=$('#on');b.disabled=true;b.textContent='Asking…';
+ try{const p=await Notification.requestPermission();if(p!=='granted'){$('#rem').innerHTML=`<h2>Reminders</h2><p>Notifications are switched off for Steady. Turn them on in Settings, then Notifications, then Steady, and come back here.</p>`;return}
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});showOn(sub)}
+ catch(e){b.disabled=false;b.textContent='Turn on reminders';$('#rem').insertAdjacentHTML('beforeend',`<p class="tag">That didn't work (${esc(e&&e.message||e)}). Try again.</p>`)}}
+
+async function init(){const r=$('#rem');
+ if(!('serviceWorker' in navigator)){r.innerHTML='<h2>Reminders</h2><p>This browser can\'t do notifications. Open this page in Safari on your iPhone.</p>';return}
+ reg=await navigator.serviceWorker.register('sw.js');
+ if(!standalone){r.innerHTML=`<h2>Put Steady on your Home Screen</h2><ol><li>Tap the Share button in Safari.</li><li>Tap <strong>Add to Home Screen</strong>, then Add.</li><li>Open Steady from your Home Screen and turn on reminders there.</li></ol><p class="tag">iPhones only allow notifications from web apps opened from the Home Screen.</p>`;return}
+ if(!('PushManager' in window)){r.innerHTML='<h2>Reminders</h2><p>This iPhone needs iOS 16.4 or later for notifications. Update iOS, then open Steady again.</p>';return}
+ await navigator.serviceWorker.ready;
+ const sub=await reg.pushManager.getSubscription();
+ if(sub&&Notification.permission==='granted'){showOn(sub);return}
+ r.innerHTML=`<h2>Reminders</h2><p>A Stoic line at 9:30am and your evening check-in at 7pm. Nothing else.</p><button class="btn pri" id="on">Turn on reminders</button>`;$('#on').onclick=turnOn}
+init().catch(e=>{$('#rem').innerHTML='<p class="tag">Something went wrong setting up reminders: '+esc(e&&e.message||e)+'</p>'});
+</script>
+</body></html>

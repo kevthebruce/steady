@@ -1,0 +1,38 @@
+name: Steady reminders
+on:
+  schedule:
+    # 9:30am and 7pm London. Each slot has a GMT and a BST line; send.mjs skips the wrong one.
+    # Set a few minutes early because GitHub often starts scheduled runs late.
+    - cron: '27 8,9 * * *'
+    - cron: '57 17,18 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'am, pm or test'
+        default: test
+permissions:
+  contents: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --omit=dev --no-audit --no-fund
+      - run: node send.mjs
+        env:
+          VAPID_PUBLIC: BLtujquCe98tLb3hPT5y5RYOQ63mKEv8VoGVlUaxC8vqwY8hw6H2_9lgylKGtVLF9GR4w7Xso8kXQ5aeTAnoV4U
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          STEADY_SUBS: ${{ secrets.STEADY_SUBS }}
+          SLOT: ${{ github.event_name == 'schedule' && (startsWith(github.event.schedule, '27') && 'am' || 'pm') || inputs.slot }}
+          SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '' }}
+      # GitHub pauses scheduled workflows after 60 days with no commits. A monthly heartbeat keeps the reminders running.
+      - name: Keep schedule alive
+        if: github.event_name == 'schedule' && startsWith(github.event.schedule, '27')
+        run: |
+          if [ "$(TZ=Europe/London date +%d)" = "01" ]; then
+            date -u +%FT%TZ > .keepalive
+            git config user.name "steady-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .keepalive && git commit -m "Keep reminders schedule alive" && git push || true
+          fi
