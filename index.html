@@ -55,7 +55,7 @@ const code=sub=>'STEADY:'+btoa(JSON.stringify(sub));
 let reg=null;
 
 function showOn(sub){const c=code(sub.toJSON?sub.toJSON():sub),sent=localStorage.getItem('steady-sent')===c;
- $('#rem').innerHTML=`<h2>Reminders</h2><p class="ok">On for this iPhone: 9:30am and 7pm.</p>${sent?'<p class="tag">Setup code already sent. You\'re all set.</p>':`<p>One last step. Copy this code and paste it into the Steady thread in Claude. After that you never need it again.</p><textarea id="cd" readonly>${esc(c)}</textarea><button class="btn pri" id="cp">Copy code</button><button class="btn" id="dn">I've pasted it</button>`}`;
+ $('#rem').innerHTML=`<h2>Reminders</h2><p class="ok">On for this iPhone: 9:30am and 7pm.</p>${sent?'<p class="tag">Setup code already sent. You\'re all set.</p>':`<p>One last step, done once. Copy this code, open GitHub, name the secret <strong>STEADY_SUBS</strong>, paste the code as the Secret and tap Add secret. If one already exists, update it instead.</p><textarea id="cd" readonly>${esc(c)}</textarea><button class="btn pri" id="cp">Copy code</button><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="https://github.com/kevthebruce/steady/settings/secrets/actions" target="_blank" rel="noopener">Open GitHub</a><button class="btn" id="dn">I've pasted it</button>`}`;
  const cp=$('#cp');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(c);cp.textContent='Copied'}catch(e){$('#cd').select();document.execCommand('copy');cp.textContent='Copied'}};
  const dn=$('#dn');if(dn)dn.onclick=()=>{localStorage.setItem('steady-sent',c);showOn(sub)}}
 
