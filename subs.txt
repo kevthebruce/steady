@@ -1,0 +1,1 @@
+# Setup codes from the Steady app, one per line.

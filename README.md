@@ -6,5 +6,5 @@ the Steady check-in. No journal entries are stored here.
 
 - `index.html`, `sw.js`, `manifest.webmanifest`: the app, served by GitHub Pages.
 - `send.mjs` and `.github/workflows/remind.yml`: send the pushes on a schedule.
-- Secrets: `VAPID_PRIVATE` (push signing key) and `STEADY_SUBS` (the setup code from the app).
+- Secret: `VAPID_PRIVATE` (push signing key). `subs.txt` holds the setup code from the app; it's harmless without the key.
 - Test: Actions → Steady reminders → Run workflow, slot `test`.

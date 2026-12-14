@@ -26,7 +26,10 @@ const msg = SLOT === 'pm'
   ? { title: 'Steady: evening', body: 'Did the worries happen? Two minutes, then put the day down.', url: APP + '?t=pm', tag: 'steady-pm' }
   : { title: SLOT === 'test' ? 'Steady: test' : 'Steady', body: `${q} (${who})`, url: APP + '?t=am', tag: 'steady-am' };
 
-const subs = String(STEADY_SUBS || '').split(/\s+/).filter(Boolean).map(s => JSON.parse(Buffer.from(s.replace(/^STEADY:/, ''), 'base64').toString()));
+// subs.txt holds the setup code(s) from the app. They're safe in public: nobody can push to them without VAPID_PRIVATE.
+let fileSubs = '';
+try { fileSubs = readFileSync(new URL('./subs.txt', import.meta.url), 'utf8').replace(/#.*$/gm, ''); } catch (_) {}
+const subs = String((STEADY_SUBS || '') + ' ' + fileSubs).split(/\s+/).filter(Boolean).map(s => JSON.parse(Buffer.from(s.replace(/^STEADY:/, ''), 'base64').toString()));
 if (!subs.length) { console.log('No subscriptions yet. Nothing to send.'); process.exit(0); }
 
 webpush.setVapidDetails('https://github.com/kevthebruce/steady', VAPID_PUBLIC, VAPID_PRIVATE);
