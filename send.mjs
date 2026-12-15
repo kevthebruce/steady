@@ -17,14 +17,16 @@ if (SCHEDULED && WINDOWS[SLOT]) {
   if (mins < a || mins >= b) { console.log(`London ${london.hour}:${london.minute}: not the ${SLOT} slot today, skipping.`); process.exit(0); }
 }
 
-// Same line the Steady morning screen shows: day number since 1970, modulo the list.
-const L = JSON.parse(readFileSync(new URL('./quotes.json', import.meta.url)));
-const dayNo = Math.floor(Date.UTC(+london.year, +london.month - 1, +london.day, 12) / 864e5);
-const [q, who] = L[dayNo % L.length];
+// Today's teaching: the same day the app shows. Day index = days since startDate (London date) mod 56.
+const C = JSON.parse(readFileSync(new URL('./teachings.json', import.meta.url)));
+const dayUTC = (y, m, d) => Date.UTC(y, m - 1, d);
+const [sy, sm, sd] = C.startDate.split('-').map(Number);
+const n = Math.round((dayUTC(+london.year, +london.month, +london.day) - dayUTC(sy, sm, sd)) / 864e5);
+const t = C.days[((n % 56) + 56) % 56];
 
 const msg = SLOT === 'pm'
-  ? { title: 'Steady: evening', body: 'Did the worries happen? Two minutes, then put the day down.', url: APP + '?t=pm', tag: 'steady-pm' }
-  : { title: SLOT === 'test' ? 'Steady: test' : 'Steady', body: `${q} (${who})`, url: APP + '?t=am', tag: 'steady-am' };
+  ? { title: 'Steady: evening', body: `${t.evening} Two minutes, then put the day down.`, url: APP + '?t=pm', tag: 'steady-pm' }
+  : { title: SLOT === 'test' ? `Steady (test): ${t.title}` : `Steady: ${t.title}`, body: `${t.text} (${t.source.split(',')[0]})`, url: APP + '?t=am', tag: 'steady-am' };
 
 // subs.txt holds the setup code(s) from the app. They're safe in public: nobody can push to them without VAPID_PRIVATE.
 let fileSubs = '';

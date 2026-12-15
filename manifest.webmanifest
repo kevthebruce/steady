@@ -1,7 +1,7 @@
 {
   "name": "Steady",
   "short_name": "Steady",
-  "description": "Stoic morning line and evening check-in",
+  "description": "A calmer mind in two short check-ins a day",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
