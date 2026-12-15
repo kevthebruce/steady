@@ -181,6 +181,7 @@ function evening(){
   if(d.pmDone){
     h+=`<div class="card done"><div class="lab">Day closed</div><p class="close">${esc(d.closing||'')}</p>
     <button class="link" data-act="reopenpm">Change tonight's entry</button></div>`;
+    if(reviewDue())h+=`<div class="banner">It's been a week. Time for your weekly review with Claude. <button class="link" data-act="gopat">Start it</button></div>`;
     return h;
   }
   h+=rateCard(RATE.pm,d,'How did today feel?');
@@ -243,7 +244,7 @@ function closingLine(){
   return parts.join(' ');
 }
 function patterns(){
-  const s=stats(),rh=ratingPatterns();
+  const s=stats(),rh=reviewCard()+ratingPatterns();
   if(s.C.length<3)return rh+`<div class="card"><h2>Patterns</h2><p>After a few evenings of checking, this page shows what your worries actually do: how many happen, by topic, and how you cope when they do.</p><p class="tag">${s.C.length} worr${s.C.length===1?'y':'ies'} checked so far.</p></div>`;
   const pct=Math.round(100*s.no/s.C.length);
   let h=rh+`<div class="card"><div class="lab">All your checked worries</div><div class="big">${pct}%</div><p>didn't happen. ${s.no} of ${s.C.length}. ${s.partly} partly happened, ${s.yes} happened.</p></div>`;
@@ -280,6 +281,54 @@ function ratingPatterns(){
   const amBad=count(Object.entries(S.days).filter(([,v])=>v.amRating&&v.amRating<=5).map(([k,v])=>[k,{reasons:v.amReasons}]),AM_DOWN);
   if(amBad.length)h+=`<p><strong>Low mornings</strong> most often came with: ${amBad.map(([r,n])=>`${r} (${n})`).join(', ')}.</p>`;
   return h+'</div>';
+}
+
+// ----- weekly review with Claude -----
+// Entries never leave the phone on their own. This builds a prompt Kev can copy and paste into Claude himself.
+const reviewDue=()=>{const n=Object.values(S.days).filter(v=>v.pmDone||v.amDone).length;return n>=5&&Date.now()-(S.lastReview||0)>7*864e5};
+function reviewCard(){
+  const n=Object.keys(S.days).length,last=S.lastReview?new Date(S.lastReview).toLocaleDateString('en-GB',{day:'numeric',month:'long'}):null;
+  return`<div class="card${reviewDue()?' done':''}"><div class="lab">Weekly review with Claude</div>
+  <p>${reviewDue()?'Your weekly review is due.':'Once a week, ask Claude to read your last two weeks and tell you what it sees.'}</p>
+  <p class="tag">Tap copy, open Claude, paste and send. Your entries go to Claude only when you paste them.${last?` Last review: ${last}.`:''}</p>
+  <button class="btn pri" data-act="review" ${n?'':'disabled'}>Copy my last two weeks</button>
+  <a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a></div>`;
+}
+function reviewPrompt(){
+  const from=addDays(today(),-13),L=[],j=a=>(a||[]).join(', ');
+  for(const[ds,v]of Object.entries(S.days).filter(([k])=>k>=from).sort()){
+    const r=[`${nice(ds)}`];
+    if(v.amRating)r.push(`- Morning: ${v.amRating}/10${v.amReasons&&v.amReasons.length?` (${j(v.amReasons)})`:''}${v.amNote?`. "${v.amNote}"`:''}`);
+    (v.worries||[]).forEach(w=>r.push(`- Worry [${w.topic}, felt ${LIKELY[w.likely]||'?'}]: "${w.text}" → ${w.outcome?{no:"didn't happen",partly:'partly happened',yes:'happened'}[w.outcome]:'not checked'}${w.asBad&&w.outcome&&w.outcome!=='no'?`, ${{less:'less bad than feared',same:'about as bad as feared',worse:'worse than feared'}[w.asBad]}`:''}${w.coped?`. Coped by: "${w.coped}"`:''}`));
+    if(v.intention)r.push(`- Intention: "${v.intention}" → ${{kept:'kept',partly:'partly kept',not:'not kept'}[v.intentionResult]||'not reviewed'}${v.intentionNote?`. "${v.intentionNote}"`:''}`);
+    if(v.rating)r.push(`- Evening: ${v.rating}/10${v.reasons&&v.reasons.length?` (${j(v.reasons)})`:''}${v.ratingNote?`. "${v.ratingNote}"`:''}`);
+    if(v.different)r.push(`- Would do differently: "${v.different}"`);
+    if(r.length>1)L.push(r.join('\n'));
+  }
+  const s=stats(),all=s.C.length?`Across all ${s.C.length} worries I've checked since I started, ${s.no} didn't happen, ${s.partly} partly happened and ${s.yes} happened.`:'';
+  return`I use an app called Steady to reduce my anxiety. Each morning I rate how I feel, write my worries down as specific predictions and set one intention. Each evening I check whether the worries happened and rate the day. The app's teachings combine Stoic philosophy (Epictetus, Seneca, Marcus Aurelius) with CBT and ACT techniques for anxiety.
+
+Please review my last two weeks. Be candid and specific, and encouraging where it's earned. No flattery, no lecture. Keep it under 300 words.
+
+1. What does my worry record show? Which kinds of worry come true, and which don't?
+2. What do my good days have in common, and what do my hard days have in common?
+3. How do my mornings compare with how the day actually turns out?
+4. Name one pattern I might not have noticed.
+5. Give me one thing to do more of next week and one thing to try dropping. Make them concrete and small.
+6. End with one Stoic line that fits what you've seen.
+
+${all}
+
+My entries:
+
+${L.join('\n\n')||'(No entries in the last two weeks.)'}`;
+}
+async function copyReview(){
+  const text=reviewPrompt(),b=$('[data-act="review"]');
+  try{await navigator.clipboard.writeText(text)}
+  catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
+  S.lastReview=Date.now();save();
+  if(b){b.textContent='Copied. Now open Claude and paste';b.disabled=true}
 }
 
 // ----- settings -----
@@ -330,7 +379,9 @@ function act(a){
     d.pmDone=Date.now();d.closing=closingLine();save();render();
   }
   else if(a==='reopenpm'){d.pmDone=null;save();render()}
+  else if(a==='gopat')go('pat');
   else if(a==='backup')backup();
+  else if(a==='review')copyReview();
   else if(a==='restore')$('#rfile').click();
 }
 function alertInline(msg){let e=$('#msg');if(!e){e=document.createElement('p');e.id='msg';e.className='tag';e.style.color='var(--acc)';$('[data-act="pmsave"]').before(e)}e.textContent=msg}
