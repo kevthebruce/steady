@@ -11,68 +11,304 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#111317);--card:light-dark(#ffffff,#1a1d23);--ink:light-dark(#15171c,#e8eaee);--mute:light-dark(#5b616c,#9aa1ad);--line:light-dark(#dde1e7,#2a2f38);--acc:light-dark(#2f5785,#8db0db);--onacc:light-dark(#ffffff,#111317);--accbg:light-dark(#e3eaf3,#1f2a39)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif}
-.wrap{max-width:560px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 18px 48px}
-h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.15}
-h1{font-size:36px}h2{font-size:22px;margin-bottom:6px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.2}
+h1{font-size:32px}h2{font-size:22px;margin-bottom:6px}h3{font-size:19px;margin:0 0 4px}
 .tag{color:var(--mute);font-size:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
-.lab{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
-.quote{font:22px/1.35 Marcellus,Georgia,serif;margin:0}.who{color:var(--mute);font-size:14px;margin-top:8px}
-.go{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;border-radius:18px;background:var(--acc);color:var(--onacc);font:22px Marcellus,Georgia,serif;text-decoration:none;margin:18px 0}
-.btn{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--acc);background:var(--card);color:var(--acc);font:inherit;font-weight:600;cursor:pointer;margin-top:10px}
-.btn.pri{background:var(--acc);color:var(--onacc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.lab{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.quote{font:19px/1.4 Marcellus,Georgia,serif;margin:4px 0 0}.who{color:var(--mute);font-size:14px;margin-top:6px}
+.practice{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 p{margin:6px 0}
-textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:6px}
+textarea{min-height:70px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.btn{display:block;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--acc);background:var(--card);color:var(--acc);font:inherit;font-weight:600;cursor:pointer;margin-top:12px;padding:0 14px}
+.btn.pri{background:var(--acc);color:var(--onacc)}.btn:disabled{opacity:.5}
+.link{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:6px 0;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:15px;cursor:pointer;min-height:38px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.q{font-size:14px;color:var(--mute);margin-top:12px}
+.worry{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+.worry .t{font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.done{background:var(--accbg);border-color:transparent}
+.big{font:40px/1 Marcellus,Georgia,serif;color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--mute);font-size:13px}td.n,th.n{text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:180px;background:none;border:0;font:inherit;font-size:15px;color:var(--mute);padding:10px 4px;border-radius:10px;cursor:pointer}
+nav button.on{color:var(--acc);font-weight:600;background:var(--accbg)}
+.banner{background:var(--accbg);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px}
+.close{font:20px/1.4 Marcellus,Georgia,serif}
+.code{font:13px/1.4 ui-monospace,monospace;min-height:90px}
+.hide{display:none}
 ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
-.ok{color:var(--acc);font-weight:600}
 </style></head><body>
 <div class="wrap">
-<h1>Steady</h1>
-<div class="tag" id="dt"></div>
-
-<div class="card"><div class="lab" id="ql">Today's line</div><p class="quote" id="q"></p><div class="who" id="w"></div></div>
-
-<a class="go" id="go" href="https://claude.ai/artifact/WS3mgAVuUKchzDG88XxGbV" target="_blank" rel="noopener">Open my check-in</a>
-
-<div class="card" id="rem"></div>
+<div class="row"><h1>Steady</h1><div class="tag" id="dt"></div></div>
+<main id="app"></main>
 </div>
+<nav id="nav">
+<button data-v="am">Morning</button><button data-v="pm">Evening</button><button data-v="pat">Patterns</button><button data-v="set">Settings</button>
+</nav>
 <script>
 const VAPID='BLtujquCe98tLb3hPT5y5RYOQ63mKEv8VoGVlUaxC8vqwY8hw6H2_9lgylKGtVLF9GR4w7Xso8kXQ5aeTAnoV4U';
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const now=new Date(),evening=new URLSearchParams(location.search).get('t')==='pm'||now.getHours()>=15;
-$('#dt').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
-$('#go').textContent=evening?'Open my evening check-in':'Open my morning check-in';
-// Same line Steady shows on the morning screen: day number since 1970, modulo the list.
-const dayNo=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),12)/864e5);
-fetch('quotes.json').then(r=>r.json()).then(L=>{const q=L[dayNo%L.length];$('#q').textContent=q[0];$('#w').textContent=q[1]}).catch(()=>{});
+const TOPICS=['Work','Money','Health','Family','People','Other'];
+const LIKELY={low:'Unlikely',med:'Could go either way',high:'Likely'};
+const KEY='steady-v2';
 
+// ---------- dates ----------
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fromYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addDays=(s,n)=>{const d=fromYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const nice=s=>fromYmd(s).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+
+// ---------- storage (this phone only) ----------
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{days:{}}}catch(e){return{days:{}}}}
+let S=load();
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function day(d=today()){return S.days[d]||(S.days[d]={worries:[],intention:'',intentionResult:null,intentionNote:'',different:''})}
+const uid=()=>Math.random().toString(36).slice(2,9);
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+// ---------- teachings ----------
+let T=null;
+function teachingFor(d){if(!T)return null;const n=Math.round((fromYmd(d)-fromYmd(T.startDate))/864e5),i=((n%56)+56)%56;return{...T.days[i],index:i,theme:T.weeks[Math.floor(i/7)]}}
+
+// ---------- views ----------
+const params=new URLSearchParams(location.search);
+let view=params.get('t')==='pm'?'pm':params.get('t')==='am'?'am':(new Date().getHours()>=15?'pm':'am');
+let editingAm=false;
+function go(v){view=v;editingAm=false;render();scrollTo(0,0)}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+function render(){
+  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  $('#dt').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const a=$('#app');
+  if(view==='am')a.innerHTML=morning();
+  else if(view==='pm')a.innerHTML=evening();
+  else if(view==='pat')a.innerHTML=patterns();
+  else{a.innerHTML=settings();initReminders()}
+  bind();
+}
+
+function teachingCard(t,mode){
+  if(!t)return'<div class="card"><p class="tag">Loading today\'s teaching…</p></div>';
+  return`<div class="card"><div class="lab">Week ${Math.floor(t.index/7)+1} · ${esc(t.theme)} · Day ${t.index+1} of 56</div>
+  <h3>${esc(t.title)}</h3><p class="quote">${esc(t.text)}</p><div class="who">${esc(t.source)}</div>
+  ${mode==='am'?`<div class="practice"><div class="lab">Today</div><p>${esc(t.practice)}</p></div>`:`<div class="practice"><div class="lab">Tonight's question</div><p class="close">${esc(t.evening)}</p></div>`}</div>`;
+}
+
+function backupBanner(){
+  const n=Object.keys(S.days).length;if(n<5)return'';
+  const last=S.lastBackup||0;if(Date.now()-last<30*864e5)return'';
+  return`<div class="banner">Your entries live only on this iPhone. <button class="link" data-act="backup">Back up now</button></div>`;
+}
+
+// ----- morning -----
+function morning(){
+  const d=day(),t=teachingFor(today());
+  let h=backupBanner()+teachingCard(t,'am');
+  if(d.amDone&&!editingAm){
+    h+=`<div class="card done"><div class="lab">Set for the day</div>
+    ${d.worries.length?`<p>${d.worries.length} worr${d.worries.length>1?'ies':'y'} written down. You'll check ${d.worries.length>1?'them':'it'} at 7pm.</p>`:'<p>No worries written down this morning.</p>'}
+    ${d.intention?`<p><strong>Intention:</strong> ${esc(d.intention)}</p>`:''}
+    <button class="link" data-act="editam">Change this morning's entry</button></div>`;
+    return h;
+  }
+  h+=`<div class="card"><h2>What's on your mind?</h2>
+  <p class="tag">Write each worry as a prediction: what exactly do you fear will happen? Up to three. You'll check them tonight.</p>
+  ${d.worries.map(w=>`<div class="worry"><div class="row"><span class="t">${esc(w.text)}</span><button class="link" data-del="${w.id}">Remove</button></div>
+   <div class="tag">${esc(w.topic)} · ${LIKELY[w.likely]||''}${w.step?` · Next step: ${esc(w.step)}`:''}</div></div>`).join('')}
+  ${d.worries.length<3?worryForm():''}
+  </div>
+  <div class="card"><h2>One intention</h2>
+  <p class="tag">${t?esc(t.morning):'What will you do today?'}</p>
+  <input type="text" id="intent" value="${esc(d.intention)}" placeholder="Today I will…">
+  <button class="btn pri" data-act="amsave">Set for the day</button></div>`;
+  return h;
+}
+function worryForm(){return`<div class="worry" id="wf"><textarea id="wtext" placeholder="e.g. The review on Thursday will go badly and they'll think I'm not up to it"></textarea>
+  <div class="q">About</div><div class="chips" id="wtopic">${TOPICS.map(x=>`<button class="chip" data-v="${x}">${x}</button>`).join('')}</div>
+  <div class="q">How likely does it feel?</div><div class="chips" id="wlik">${Object.entries(LIKELY).map(([k,v])=>`<button class="chip" data-v="${k}">${v}</button>`).join('')}</div>
+  <div class="q">Is any part of it yours to act on?</div><div class="chips" id="wctl"><button class="chip" data-v="yes">Yes</button><button class="chip" data-v="no">No</button></div>
+  <div id="stepbox" class="hide"><input type="text" id="wstep" placeholder="The one next step I can take"></div>
+  <button class="btn" data-act="addworry">Add this worry</button></div>`}
+
+// ----- evening -----
+function pendingWorries(){
+  const out=[],t=today();
+  for(let i=0;i<3;i++){const ds=addDays(t,-i),d=S.days[ds];if(!d)continue;
+    d.worries.forEach(w=>{if(i===0||!w.outcome)out.push({w,ds})})}
+  return out;
+}
+function evening(){
+  const t=teachingFor(today()),d=day(),list=pendingWorries();
+  let h=backupBanner()+teachingCard(t,'pm');
+  if(d.pmDone){
+    h+=`<div class="card done"><div class="lab">Day closed</div><p class="close">${esc(d.closing||'')}</p>
+    <button class="link" data-act="reopenpm">Change tonight's entry</button></div>`;
+    return h;
+  }
+  h+=`<div class="card"><h2>Did it happen?</h2>`;
+  if(!list.length)h+=`<p class="tag">No worries written down this morning. Anything you worried about today? Add it and check it now.</p>${worryForm()}`;
+  h+=list.map(({w,ds})=>`<div class="worry" data-w="${w.id}" data-ds="${ds}"><div class="t">${esc(w.text)}</div>
+    ${ds!==today()?`<div class="tag">From ${nice(ds)}</div>`:''}
+    <div class="chips" data-f="outcome">${[['no','No'],['partly','Partly'],['yes','Yes']].map(([k,v])=>`<button class="chip${w.outcome===k?' on':''}" data-v="${k}">${v}</button>`).join('')}</div>
+    <div class="${w.outcome&&w.outcome!=='no'?'':'hide'} more">
+      <div class="q">Was it as bad as you feared?</div>
+      <div class="chips" data-f="asBad">${[['less','Less bad'],['same','About the same'],['worse','Worse']].map(([k,v])=>`<button class="chip${w.asBad===k?' on':''}" data-v="${k}">${v}</button>`).join('')}</div>
+      <input type="text" data-f="coped" value="${esc(w.coped||'')}" placeholder="How did you handle it?">
+    </div></div>`).join('');
+  h+=`</div>`;
+  if(d.intention)h+=`<div class="card"><h2>Your intention</h2><p>${esc(d.intention)}</p>
+    <div class="chips" id="ires">${[['kept','Kept it'],['partly','Partly'],['not','Not today']].map(([k,v])=>`<button class="chip${d.intentionResult===k?' on':''}" data-v="${k}">${v}</button>`).join('')}</div>
+    <input type="text" id="inote" value="${esc(d.intentionNote)}" placeholder="A line on how it went (optional)"></div>`;
+  h+=`<div class="card"><h2>One thing I'd do differently</h2><input type="text" id="diff" value="${esc(d.different)}" placeholder="Optional"></div>
+  <button class="btn pri" data-act="pmsave">Close the day</button>`;
+  return h;
+}
+
+// ----- patterns -----
+function allWorries(){const out=[];for(const[ds,d]of Object.entries(S.days))d.worries.forEach(w=>out.push({...w,ds}));return out.sort((a,b)=>a.ds<b.ds?-1:1)}
+function stats(){
+  const W=allWorries(),C=W.filter(w=>w.outcome);
+  const no=C.filter(w=>w.outcome==='no').length,partly=C.filter(w=>w.outcome==='partly').length,yes=C.filter(w=>w.outcome==='yes').length;
+  const hap=C.filter(w=>w.outcome!=='no'),less=hap.filter(w=>w.asBad==='less'||w.asBad==='same').length;
+  return{W,C,no,partly,yes,hap,less};
+}
+function closingLine(){
+  const s=stats(),t=today(),todays=s.C.filter(w=>w.ds===t);
+  const parts=[];
+  if(todays.length){const n=todays.filter(w=>w.outcome==='no').length;
+    parts.push(todays.length===1?(n?'Your worry today didn\'t happen.':'Your worry today did happen, at least in part. You got through it.'):`${n} of today's ${todays.length} worries didn't happen.`)}
+  if(s.C.length>=5){const r=s.C.slice(-20),n=r.filter(w=>w.outcome==='no').length;parts.push(`That's ${n} of your last ${r.length} that never came to pass.`)}
+  if(s.hap.length>=3)parts.push(`When something did happen, it was no worse than you feared ${s.less} times out of ${s.hap.length}.`);
+  const d=day();if(d.intentionResult==='kept')parts.push('You kept your intention.');
+  parts.push('Put the day down now. It\'s done.');
+  return parts.join(' ');
+}
+function patterns(){
+  const s=stats();
+  if(s.C.length<3)return`<div class="card"><h2>Patterns</h2><p>After a few evenings of checking, this page shows what your worries actually do: how many happen, by topic, and how you cope when they do.</p><p class="tag">${s.C.length} worr${s.C.length===1?'y':'ies'} checked so far.</p></div>`;
+  const pct=Math.round(100*s.no/s.C.length);
+  let h=`<div class="card"><div class="lab">All your checked worries</div><div class="big">${pct}%</div><p>didn't happen. ${s.no} of ${s.C.length}. ${s.partly} partly happened, ${s.yes} happened.</p></div>`;
+  if(s.hap.length)h+=`<div class="card"><div class="lab">When it did happen</div><p>It was less bad than feared or about what you expected ${s.less} of ${s.hap.length} times.</p>${(()=>{const c=s.hap.filter(w=>w.coped).slice(-3);return c.length?'<p class="tag">How you coped:</p>'+c.map(w=>`<p>“${esc(w.coped)}”</p>`).join(''):''})()}</div>`;
+  const by={};s.C.forEach(w=>{const k=w.topic||'Other';(by[k]=by[k]||{n:0,h:0}).n++;if(w.outcome!=='no')by[k].h++});
+  h+=`<div class="card"><div class="lab">By topic</div><table><tr><th>Topic</th><th class="n">Checked</th><th class="n">Happened</th></tr>${Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<tr><td>${k}</td><td class="n">${v.n}</td><td class="n">${v.h}</td></tr>`).join('')}</table></div>`;
+  const hi=s.C.filter(w=>w.likely==='high');
+  if(hi.length>=3){const n=hi.filter(w=>w.outcome!=='no').length;h+=`<div class="card"><div class="lab">Your forecasts</div><p>Worries that felt <em>likely</em> happened ${n} of ${hi.length} times. The feeling of likelihood ${n/hi.length<.5?'is not a reliable guide.':'was right more often than not, so those deserve a plan.'}</p></div>`}
+  const since=addDays(today(),-14),rec={};s.W.filter(w=>w.ds>=since).forEach(w=>rec[w.topic]=(rec[w.topic]||0)+1);
+  const r=Object.entries(rec).filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1]);
+  if(r.length)h+=`<div class="card"><div class="lab">Recurring in the last two weeks</div>${r.map(([k,n])=>`<p><strong>${k}</strong> came up ${n} times. ${n>=5?'This is a theme, not a one-off. Give it a fixed worry slot, or turn it into one concrete next step.':'Worth noticing.'}</p>`).join('')}</div>`;
+  const I=Object.values(S.days).filter(d=>d.intentionResult);
+  if(I.length)h+=`<div class="card"><div class="lab">Intentions</div><p>Kept ${I.filter(d=>d.intentionResult==='kept').length}, partly ${I.filter(d=>d.intentionResult==='partly').length}, not ${I.filter(d=>d.intentionResult==='not').length}, out of ${I.length} days.</p></div>`;
+  return h;
+}
+
+// ----- settings -----
+function settings(){
+  const n=Object.keys(S.days).length,last=S.lastBackup?new Date(S.lastBackup).toLocaleDateString('en-GB',{day:'numeric',month:'long'}):'never';
+  return`<div class="card" id="rem"></div>
+  <div class="card"><h2>Your entries</h2><p>Stored only on this iPhone. ${n} day${n===1?'':'s'} so far. Last backup: ${last}.</p>
+  <p class="tag">If you delete Steady from your Home Screen, the entries go with it. A backup is a small file you can keep in Files or iCloud Drive.</p>
+  <button class="btn pri" data-act="backup">Back up entries</button>
+  <button class="btn" data-act="restore">Restore from a backup</button><input type="file" id="rfile" accept=".json,application/json" class="hide"></div>`;
+}
+
+// ---------- events ----------
+let draft={};
+function bind(){
+  $$('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+  $$('[data-del]').forEach(b=>b.onclick=()=>{const d=day();d.worries=d.worries.filter(w=>w.id!==b.dataset.del);save();keepIntent();render()});
+  draft={};
+  [['#wtopic','topic'],['#wlik','likely'],['#wctl','ctl']].forEach(([sel,k])=>{const g=$(sel);if(!g)return;g.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');draft[k]=c.dataset.v;if(k==='ctl')$('#stepbox').classList.toggle('hide',c.dataset.v!=='yes')})});
+  $$('.worry[data-w]').forEach(el=>{
+    const w=S.days[el.dataset.ds].worries.find(x=>x.id===el.dataset.w);
+    el.querySelectorAll('.chips[data-f]').forEach(g=>g.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+      g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');w[g.dataset.f]=c.dataset.v;
+      if(g.dataset.f==='outcome')el.querySelector('.more').classList.toggle('hide',c.dataset.v==='no');save()}));
+    const i=el.querySelector('input[data-f]');if(i)i.oninput=()=>{w.coped=i.value;save()};
+  });
+  const ir=$('#ires');if(ir)ir.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ir.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');day().intentionResult=c.dataset.v;save()});
+  const rf=$('#rfile');if(rf)rf.onchange=restore;
+}
+function keepIntent(){const i=$('#intent');if(i)day().intention=i.value.trim()}
+function act(a){
+  const d=day();
+  if(a==='addworry'){
+    const text=$('#wtext').value.trim();if(!text){$('#wtext').focus();return}
+    const w={id:uid(),text,topic:draft.topic||'Other',likely:draft.likely||'med',control:draft.ctl==='yes',step:draft.ctl==='yes'?($('#wstep').value.trim()):''};
+    d.worries.push(w);keepIntent();save();render();
+  }
+  else if(a==='amsave'){keepIntent();d.amDone=Date.now();editingAm=false;save();render()}
+  else if(a==='editam'){editingAm=true;render()}
+  else if(a==='pmsave'){
+    const p=pendingWorries().filter(x=>!x.w.outcome);
+    if(p.length){alertInline('Mark each worry No, Partly or Yes first.');return}
+    const n=$('#inote'),df=$('#diff');if(n)d.intentionNote=n.value.trim();if(df)d.different=df.value.trim();
+    d.pmDone=Date.now();d.closing=closingLine();save();render();
+  }
+  else if(a==='reopenpm'){d.pmDone=null;save();render()}
+  else if(a==='backup')backup();
+  else if(a==='restore')$('#rfile').click();
+}
+function alertInline(msg){let e=$('#msg');if(!e){e=document.createElement('p');e.id='msg';e.className='tag';e.style.color='var(--acc)';$('[data-act="pmsave"]').before(e)}e.textContent=msg}
+
+async function backup(){
+  const data=JSON.stringify({app:'steady',version:2,exported:new Date().toISOString(),...S},null,1);
+  const name=`steady-backup-${today()}.json`,file=new File([data],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Steady backup'});
+    else{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+    S.lastBackup=Date.now();save();render();
+  }catch(e){if(e&&e.name!=='AbortError')alert('Backup failed: '+e.message)}
+}
+async function restore(e){
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o.days)throw new Error('Not a Steady backup');
+    for(const[k,v]of Object.entries(o.days))if(!S.days[k])S.days[k]=v;
+    save();render();
+  }catch(err){alert('Could not restore: '+err.message)}
+}
+
+// ---------- reminders (unchanged push setup) ----------
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const code=sub=>'STEADY:'+btoa(JSON.stringify(sub));
 let reg=null;
-
-function showOn(sub){const c=code(sub.toJSON?sub.toJSON():sub),sent=localStorage.getItem('steady-sent')===c;
- $('#rem').innerHTML=`<h2>Reminders</h2><p class="ok">On for this iPhone: 9:30am and 7pm.</p>${sent?'<p class="tag">Setup code already sent. You\'re all set.</p>':`<p>One last step, done once. Copy this code, open GitHub, name the secret <strong>STEADY_SUBS</strong>, paste the code as the Secret and tap Add secret. If one already exists, update it instead.</p><textarea id="cd" readonly>${esc(c)}</textarea><button class="btn pri" id="cp">Copy code</button><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="https://github.com/kevthebruce/steady/settings/secrets/actions" target="_blank" rel="noopener">Open GitHub</a><button class="btn" id="dn">I've pasted it</button>`}`;
- const cp=$('#cp');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(c);cp.textContent='Copied'}catch(e){$('#cd').select();document.execCommand('copy');cp.textContent='Copied'}};
+function showOn(sub){const r=$('#rem');if(!r)return;const c=code(sub.toJSON?sub.toJSON():sub),sent=localStorage.getItem('steady-sent')===c;
+ r.innerHTML=`<h2>Reminders</h2><p>On for this iPhone: 9:30am and 7pm.</p>${sent?'<p class="tag">All set.</p>':`<p>One last step. Copy this code and paste it into the Steady thread in Claude.</p><textarea class="code" id="cd" readonly>${esc(c)}</textarea><button class="btn pri" id="cp">Copy code</button><button class="btn" id="dn">I've pasted it</button>`}`;
+ const cp=$('#cp');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(c)}catch(e){$('#cd').select();document.execCommand('copy')}cp.textContent='Copied'};
  const dn=$('#dn');if(dn)dn.onclick=()=>{localStorage.setItem('steady-sent',c);showOn(sub)}}
-
 async function turnOn(){const b=$('#on');b.disabled=true;b.textContent='Asking…';
- try{const p=await Notification.requestPermission();if(p!=='granted'){$('#rem').innerHTML=`<h2>Reminders</h2><p>Notifications are switched off for Steady. Turn them on in Settings, then Notifications, then Steady, and come back here.</p>`;return}
+ try{const p=await Notification.requestPermission();if(p!=='granted'){$('#rem').innerHTML=`<h2>Reminders</h2><p>Notifications are off for Steady. Turn them on in Settings, then Notifications, then Steady.</p>`;return}
   const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});showOn(sub)}
  catch(e){b.disabled=false;b.textContent='Turn on reminders';$('#rem').insertAdjacentHTML('beforeend',`<p class="tag">That didn't work (${esc(e&&e.message||e)}). Try again.</p>`)}}
-
-async function init(){const r=$('#rem');
- if(!('serviceWorker' in navigator)){r.innerHTML='<h2>Reminders</h2><p>This browser can\'t do notifications. Open this page in Safari on your iPhone.</p>';return}
- reg=await navigator.serviceWorker.register('sw.js');
- if(!standalone){r.innerHTML=`<h2>Put Steady on your Home Screen</h2><ol><li>Tap the Share button in Safari.</li><li>Tap <strong>Add to Home Screen</strong>, then Add.</li><li>Open Steady from your Home Screen and turn on reminders there.</li></ol><p class="tag">iPhones only allow notifications from web apps opened from the Home Screen.</p>`;return}
- if(!('PushManager' in window)){r.innerHTML='<h2>Reminders</h2><p>This iPhone needs iOS 16.4 or later for notifications. Update iOS, then open Steady again.</p>';return}
+async function initReminders(){const r=$('#rem');if(!r)return;
+ try{
+ if(!('serviceWorker' in navigator)){r.innerHTML='<h2>Reminders</h2><p>Open Steady in Safari on your iPhone to get reminders.</p>';return}
+ reg=reg||await navigator.serviceWorker.register('sw.js');
+ if(!standalone){r.innerHTML=`<h2>Put Steady on your Home Screen</h2><ol><li>Tap Share in Safari.</li><li>Tap <strong>Add to Home Screen</strong>.</li><li>Open Steady from there and turn on reminders.</li></ol>`;return}
+ if(!('PushManager' in window)){r.innerHTML='<h2>Reminders</h2><p>Notifications need iOS 16.4 or later.</p>';return}
  await navigator.serviceWorker.ready;
  const sub=await reg.pushManager.getSubscription();
  if(sub&&Notification.permission==='granted'){showOn(sub);return}
- r.innerHTML=`<h2>Reminders</h2><p>A Stoic line at 9:30am and your evening check-in at 7pm. Nothing else.</p><button class="btn pri" id="on">Turn on reminders</button>`;$('#on').onclick=turnOn}
-init().catch(e=>{$('#rem').innerHTML='<p class="tag">Something went wrong setting up reminders: '+esc(e&&e.message||e)+'</p>'});
+ r.innerHTML=`<h2>Reminders</h2><p>Today's teaching at 9:30am and your evening check-in at 7pm.</p><button class="btn pri" id="on">Turn on reminders</button>`;$('#on').onclick=turnOn;
+ }catch(e){r.innerHTML='<p class="tag">Reminder setup hit a problem: '+esc(e&&e.message||e)+'</p>'}}
+// keep the service worker registered on every open, whichever screen shows
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>reg=r).catch(()=>{});
+
+render();
+fetch('teachings.json').then(r=>r.json()).then(j=>{T=j;render()}).catch(()=>{});
 </script>
 </body></html>
