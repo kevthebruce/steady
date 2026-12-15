@@ -46,6 +46,7 @@ nav button.on{color:var(--acc);font-weight:600;background:var(--accbg)}
 .close{font:20px/1.4 Marcellus,Georgia,serif}
 .code{font:13px/1.4 ui-monospace,monospace;min-height:90px}
 .hide{display:none}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.scale .chip{padding:0;min-height:46px;font-size:18px}
 ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
 </style></head><body>
 <div class="wrap">
@@ -62,6 +63,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const TOPICS=['Work','Money','Health','Family','People','Other'];
 const LIKELY={low:'Unlikely',med:'Could go either way',high:'Likely'};
 const KEY='steady-v2';
+// Day rating: reasons a day goes well or badly. Kept short so they can be counted over time.
+const DOWN=['Work pressure','Too much on','Worry spiralled','Someone else','Tired or unwell','Money','Avoided something','Felt alone'];
+const UP=['Got things done','Time with people','Moved or got outside','Faced something hard','Calm time','Kept my intention','Work went well','Did something I enjoy'];
+function ratingAsk(r){
+  if(r<=3)return{q:'What made today hard?',sets:[['down',DOWN]],note:'Say a bit more, if it helps to get it out'};
+  if(r<=6)return{q:'What pulled it down, and what held it up?',sets:[['down',DOWN],['up',UP]],note:'What would have made it a 7?'};
+  if(r<=8)return{q:'What made today good?',sets:[['up',UP]],note:'What would you want more of?'};
+  return{q:'Why was today so good?',sets:[['up',UP]],note:'What made the difference? Worth remembering'};
+}
 
 // ---------- dates ----------
 const pad=n=>String(n).padStart(2,'0');
@@ -159,6 +169,9 @@ function evening(){
     <button class="link" data-act="reopenpm">Change tonight's entry</button></div>`;
     return h;
   }
+  h+=`<div class="card"><h2>How did today feel?</h2><p class="tag">1 is awful, 10 is as good as it gets.</p>
+  <div class="scale" id="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="chip${d.rating===n?' on':''}" data-v="${n}">${n}</button>`).join('')}</div>
+  <div id="rfollow">${d.rating?ratingFollow(d):''}</div></div>`;
   h+=`<div class="card"><h2>Did it happen?</h2>`;
   if(!list.length)h+=`<p class="tag">No worries written down this morning. Anything you worried about today? Add it and check it now.</p>${worryForm()}`;
   h+=list.map(({w,ds})=>`<div class="worry" data-w="${w.id}" data-ds="${ds}"><div class="t">${esc(w.text)}</div>
@@ -178,6 +191,17 @@ function evening(){
   return h;
 }
 
+function ratingFollow(d){
+  const a=ratingAsk(d.rating),sel=new Set(d.reasons||[]);
+  return`<div class="q" style="font-size:17px;color:var(--ink);font-weight:600">${a.q}</div>`+a.sets.map(([k,L])=>`${a.sets.length>1?`<div class="q">${k==='down'?'Pulled it down':'Held it up'}</div>`:''}<div class="chips reasons">${L.map(x=>`<button class="chip${sel.has(x)?' on':''}" data-r="${x}">${x}</button>`).join('')}</div>`).join('')+
+  `<input type="text" id="rnote" value="${esc(d.ratingNote||'')}" placeholder="${a.note}">`;
+}
+function bindRating(){
+  const d=day();
+  $$('#rfollow [data-r]').forEach(c=>c.onclick=()=>{const r=new Set(d.reasons||[]),v=c.dataset.r;r.has(v)?r.delete(v):r.add(v);d.reasons=[...r];c.classList.toggle('on');save()});
+  const n=$('#rnote');if(n)n.oninput=()=>{d.ratingNote=n.value;save()};
+}
+
 // ----- patterns -----
 function allWorries(){const out=[];for(const[ds,d]of Object.entries(S.days))d.worries.forEach(w=>out.push({...w,ds}));return out.sort((a,b)=>a.ds<b.ds?-1:1)}
 function stats(){
@@ -193,15 +217,18 @@ function closingLine(){
     parts.push(todays.length===1?(n?'Your worry today didn\'t happen.':'Your worry today did happen, at least in part. You got through it.'):`${n} of today's ${todays.length} worries didn't happen.`)}
   if(s.C.length>=5){const r=s.C.slice(-20),n=r.filter(w=>w.outcome==='no').length;parts.push(`That's ${n} of your last ${r.length} that never came to pass.`)}
   if(s.hap.length>=3)parts.push(`When something did happen, it was no worse than you feared ${s.less} times out of ${s.hap.length}.`);
-  const d=day();if(d.intentionResult==='kept')parts.push('You kept your intention.');
+  const d=day();
+  const R=Object.entries(S.days).filter(([k,v])=>v.rating&&k<t).slice(-7).map(([,v])=>v.rating);
+  if(d.rating&&R.length>=3){const avg=R.reduce((a,b)=>a+b,0)/R.length;parts.unshift(`Today felt like a ${d.rating}. ${d.rating>avg+1?'Better than your recent days.':d.rating<avg-1?'Harder than your recent days. One day, not a trend.':'About your usual.'}`)}
+  if(d.intentionResult==='kept')parts.push('You kept your intention.');
   parts.push('Put the day down now. It\'s done.');
   return parts.join(' ');
 }
 function patterns(){
-  const s=stats();
-  if(s.C.length<3)return`<div class="card"><h2>Patterns</h2><p>After a few evenings of checking, this page shows what your worries actually do: how many happen, by topic, and how you cope when they do.</p><p class="tag">${s.C.length} worr${s.C.length===1?'y':'ies'} checked so far.</p></div>`;
+  const s=stats(),rh=ratingPatterns();
+  if(s.C.length<3)return rh+`<div class="card"><h2>Patterns</h2><p>After a few evenings of checking, this page shows what your worries actually do: how many happen, by topic, and how you cope when they do.</p><p class="tag">${s.C.length} worr${s.C.length===1?'y':'ies'} checked so far.</p></div>`;
   const pct=Math.round(100*s.no/s.C.length);
-  let h=`<div class="card"><div class="lab">All your checked worries</div><div class="big">${pct}%</div><p>didn't happen. ${s.no} of ${s.C.length}. ${s.partly} partly happened, ${s.yes} happened.</p></div>`;
+  let h=rh+`<div class="card"><div class="lab">All your checked worries</div><div class="big">${pct}%</div><p>didn't happen. ${s.no} of ${s.C.length}. ${s.partly} partly happened, ${s.yes} happened.</p></div>`;
   if(s.hap.length)h+=`<div class="card"><div class="lab">When it did happen</div><p>It was less bad than feared or about what you expected ${s.less} of ${s.hap.length} times.</p>${(()=>{const c=s.hap.filter(w=>w.coped).slice(-3);return c.length?'<p class="tag">How you coped:</p>'+c.map(w=>`<p>“${esc(w.coped)}”</p>`).join(''):''})()}</div>`;
   const by={};s.C.forEach(w=>{const k=w.topic||'Other';(by[k]=by[k]||{n:0,h:0}).n++;if(w.outcome!=='no')by[k].h++});
   h+=`<div class="card"><div class="lab">By topic</div><table><tr><th>Topic</th><th class="n">Checked</th><th class="n">Happened</th></tr>${Object.entries(by).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<tr><td>${k}</td><td class="n">${v.n}</td><td class="n">${v.h}</td></tr>`).join('')}</table></div>`;
@@ -213,6 +240,23 @@ function patterns(){
   const I=Object.values(S.days).filter(d=>d.intentionResult);
   if(I.length)h+=`<div class="card"><div class="lab">Intentions</div><p>Kept ${I.filter(d=>d.intentionResult==='kept').length}, partly ${I.filter(d=>d.intentionResult==='partly').length}, not ${I.filter(d=>d.intentionResult==='not').length}, out of ${I.length} days.</p></div>`;
   return h;
+}
+
+function ratingPatterns(){
+  const D=Object.entries(S.days).filter(([,v])=>v.rating).sort((a,b)=>a[0]<b[0]?-1:1);
+  if(D.length<3)return'';
+  const last=D.slice(-14),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const wk=D.filter(([k])=>k>addDays(today(),-7)).map(([,v])=>v.rating),pw=D.filter(([k])=>k>addDays(today(),-14)&&k<=addDays(today(),-7)).map(([,v])=>v.rating);
+  let h=`<div class="card"><div class="lab">How your days felt</div>
+  <div style="display:flex;align-items:flex-end;gap:4px;height:90px;margin:8px 0">${last.map(([k,{rating:v}])=>`<div title="${k}: ${v}" style="flex:1;background:var(--acc);opacity:${.35+v/15};height:${v*9}px;border-radius:3px 3px 0 0"></div>`).join('')}</div>
+  <p class="tag">Last ${last.length} rated days, oldest on the left.</p>`;
+  if(wk.length)h+=`<p>This week averages <strong>${avg(wk).toFixed(1)}</strong>${pw.length?`, last week ${avg(pw).toFixed(1)}`:''}.</p>`;
+  const count=(rows,set)=>{const c={};rows.forEach(([,v])=>(v.reasons||[]).filter(r=>set.includes(r)).forEach(r=>c[r]=(c[r]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3)};
+  const good=count(D.filter(([,v])=>v.rating>=7),UP),bad=count(D.filter(([,v])=>v.rating<=5),DOWN);
+  if(good.length)h+=`<p><strong>Your good days</strong> most often had: ${good.map(([r,n])=>`${r} (${n})`).join(', ')}.</p>`;
+  if(bad.length)h+=`<p><strong>Your hard days</strong> most often had: ${bad.map(([r,n])=>`${r} (${n})`).join(', ')}.</p>`;
+  if(good.length&&bad.length)h+=`<p class="tag">More of the first, less of the second, is the plan.</p>`;
+  return h+'</div>';
 }
 
 // ----- settings -----
@@ -240,6 +284,9 @@ function bind(){
     const i=el.querySelector('input[data-f]');if(i)i.oninput=()=>{w.coped=i.value;save()};
   });
   const ir=$('#ires');if(ir)ir.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ir.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');day().intentionResult=c.dataset.v;save()});
+  const rt=$('#rate');if(rt)rt.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const d=day(),v=+c.dataset.v,keep=new Set([...(v<=6?DOWN:[]),...(v>=4?UP:[])]);
+    rt.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');d.rating=v;d.reasons=(d.reasons||[]).filter(x=>keep.has(x));save();$('#rfollow').innerHTML=ratingFollow(d);bindRating()});
+  bindRating();
   const rf=$('#rfile');if(rf)rf.onchange=restore;
 }
 function keepIntent(){const i=$('#intent');if(i)day().intention=i.value.trim()}
