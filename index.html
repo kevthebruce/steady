@@ -72,6 +72,18 @@ function ratingAsk(r){
   if(r<=8)return{q:'What made today good?',sets:[['up',UP]],note:'What would you want more of?'};
   return{q:'Why was today so good?',sets:[['up',UP]],note:'What made the difference? Worth remembering'};
 }
+// Morning rating: how you feel before the day starts.
+const AM_DOWN=['Dreading something today','Yesterday still on my mind','Tired','Unwell or achy','Too much on','Someone else','Money','Low for no clear reason'];
+const AM_UP=['Rested','Clear plan for today','Something to look forward to','On top of things','Moved already','Good time with people','Proud of yesterday','Calm for no clear reason'];
+function amAsk(r){
+  if(r<=3)return{q:"What's weighing on you this morning?",sets:[['down',AM_DOWN]],note:'Name it in a few words. Named feelings lose some grip',tip:true};
+  if(r<=6)return{q:"What's in the mix this morning?",sets:[['down',AM_DOWN],['up',AM_UP]],note:'What would nudge it up a point?',tip:r<=4};
+  return{q:"What's helping this morning?",sets:[['up',AM_UP]],note:'Anything worth repeating tomorrow?'};
+}
+const RATE={
+  pm:{id:'pm',key:'rating',rs:'reasons',note:'ratingNote',down:DOWN,up:UP,ask:ratingAsk},
+  am:{id:'am',key:'amRating',rs:'amReasons',note:'amNote',down:AM_DOWN,up:AM_UP,ask:amAsk}
+};
 
 // ---------- dates ----------
 const pad=n=>String(n).padStart(2,'0');
@@ -130,11 +142,13 @@ function morning(){
   let h=backupBanner()+teachingCard(t,'am');
   if(d.amDone&&!editingAm){
     h+=`<div class="card done"><div class="lab">Set for the day</div>
+    ${d.amRating?`<p>You started the day at ${d.amRating} out of 10.</p>`:''}
     ${d.worries.length?`<p>${d.worries.length} worr${d.worries.length>1?'ies':'y'} written down. You'll check ${d.worries.length>1?'them':'it'} at 7pm.</p>`:'<p>No worries written down this morning.</p>'}
     ${d.intention?`<p><strong>Intention:</strong> ${esc(d.intention)}</p>`:''}
     <button class="link" data-act="editam">Change this morning's entry</button></div>`;
     return h;
   }
+  h+=rateCard(RATE.am,d,'How do you feel this morning?');
   h+=`<div class="card"><h2>What's on your mind?</h2>
   <p class="tag">Write each worry as a prediction: what exactly do you fear will happen? Up to three. You'll check them tonight.</p>
   ${d.worries.map(w=>`<div class="worry"><div class="row"><span class="t">${esc(w.text)}</span><button class="link" data-del="${w.id}">Remove</button></div>
@@ -167,11 +181,10 @@ function evening(){
   if(d.pmDone){
     h+=`<div class="card done"><div class="lab">Day closed</div><p class="close">${esc(d.closing||'')}</p>
     <button class="link" data-act="reopenpm">Change tonight's entry</button></div>`;
+    if(reviewDue())h+=`<div class="banner">It's been a week. Time for your weekly review with Claude. <button class="link" data-act="gopat">Start it</button></div>`;
     return h;
   }
-  h+=`<div class="card"><h2>How did today feel?</h2><p class="tag">1 is awful, 10 is as good as it gets.</p>
-  <div class="scale" id="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="chip${d.rating===n?' on':''}" data-v="${n}">${n}</button>`).join('')}</div>
-  <div id="rfollow">${d.rating?ratingFollow(d):''}</div></div>`;
+  h+=rateCard(RATE.pm,d,'How did today feel?');
   h+=`<div class="card"><h2>Did it happen?</h2>`;
   if(!list.length)h+=`<p class="tag">No worries written down this morning. Anything you worried about today? Add it and check it now.</p>${worryForm()}`;
   h+=list.map(({w,ds})=>`<div class="worry" data-w="${w.id}" data-ds="${ds}"><div class="t">${esc(w.text)}</div>
@@ -191,15 +204,21 @@ function evening(){
   return h;
 }
 
-function ratingFollow(d){
-  const a=ratingAsk(d.rating),sel=new Set(d.reasons||[]);
-  return`<div class="q" style="font-size:17px;color:var(--ink);font-weight:600">${a.q}</div>`+a.sets.map(([k,L])=>`${a.sets.length>1?`<div class="q">${k==='down'?'Pulled it down':'Held it up'}</div>`:''}<div class="chips reasons">${L.map(x=>`<button class="chip${sel.has(x)?' on':''}" data-r="${x}">${x}</button>`).join('')}</div>`).join('')+
-  `<input type="text" id="rnote" value="${esc(d.ratingNote||'')}" placeholder="${a.note}">`;
+function rateCard(c,d,title){
+  return`<div class="card"><h2>${title}</h2><p class="tag">1 is awful, 10 is as good as it gets.</p>
+  <div class="scale" data-rate="${c.id}">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="chip${d[c.key]===n?' on':''}" data-v="${n}">${n}</button>`).join('')}</div>
+  <div id="follow-${c.id}">${d[c.key]?ratingFollow(c,d):''}</div></div>`;
 }
-function bindRating(){
-  const d=day();
-  $$('#rfollow [data-r]').forEach(c=>c.onclick=()=>{const r=new Set(d.reasons||[]),v=c.dataset.r;r.has(v)?r.delete(v):r.add(v);d.reasons=[...r];c.classList.toggle('on');save()});
-  const n=$('#rnote');if(n)n.oninput=()=>{d.ratingNote=n.value;save()};
+function ratingFollow(c,d){
+  const a=c.ask(d[c.key]),sel=new Set(d[c.rs]||[]);
+  return`<div class="q" style="font-size:17px;color:var(--ink);font-weight:600">${a.q}</div>`+a.sets.map(([k,L])=>`${a.sets.length>1?`<div class="q">${k==='down'?'Pulling it down':'Holding it up'}</div>`:''}<div class="chips">${L.map(x=>`<button class="chip${sel.has(x)?' on':''}" data-r="${x}">${x}</button>`).join('')}</div>`).join('')+
+  `<input type="text" data-note value="${esc(d[c.note]||'')}" placeholder="${a.note}">`+
+  (a.tip?`<p class="tag" style="margin-top:12px">Before anything else: three slow breaths. Two short breaths in through the nose, one long breath out through the mouth.</p>`:'');
+}
+function bindRating(c){
+  const d=day(),box=$('#follow-'+c.id);if(!box)return;
+  box.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{const r=new Set(d[c.rs]||[]),v=el.dataset.r;r.has(v)?r.delete(v):r.add(v);d[c.rs]=[...r];el.classList.toggle('on');save()});
+  const n=box.querySelector('[data-note]');if(n)n.oninput=()=>{d[c.note]=n.value;save()};
 }
 
 // ----- patterns -----
@@ -225,7 +244,7 @@ function closingLine(){
   return parts.join(' ');
 }
 function patterns(){
-  const s=stats(),rh=ratingPatterns();
+  const s=stats(),rh=reviewCard()+ratingPatterns();
   if(s.C.length<3)return rh+`<div class="card"><h2>Patterns</h2><p>After a few evenings of checking, this page shows what your worries actually do: how many happen, by topic, and how you cope when they do.</p><p class="tag">${s.C.length} worr${s.C.length===1?'y':'ies'} checked so far.</p></div>`;
   const pct=Math.round(100*s.no/s.C.length);
   let h=rh+`<div class="card"><div class="lab">All your checked worries</div><div class="big">${pct}%</div><p>didn't happen. ${s.no} of ${s.C.length}. ${s.partly} partly happened, ${s.yes} happened.</p></div>`;
@@ -256,7 +275,60 @@ function ratingPatterns(){
   if(good.length)h+=`<p><strong>Your good days</strong> most often had: ${good.map(([r,n])=>`${r} (${n})`).join(', ')}.</p>`;
   if(bad.length)h+=`<p><strong>Your hard days</strong> most often had: ${bad.map(([r,n])=>`${r} (${n})`).join(', ')}.</p>`;
   if(good.length&&bad.length)h+=`<p class="tag">More of the first, less of the second, is the plan.</p>`;
+  const both=Object.values(S.days).filter(v=>v.amRating&&v.rating);
+  if(both.length>=3){const am=avg(both.map(v=>v.amRating)),pm=avg(both.map(v=>v.rating)),better=both.filter(v=>v.rating>v.amRating).length;
+    h+=`<p><strong>Mornings vs evenings:</strong> you start the day at ${am.toFixed(1)} on average and end it at ${pm.toFixed(1)}. The day ended better than it began ${better} of ${both.length} times.${pm>am+.5?' The morning feeling is a poor forecast of the day.':''}</p>`}
+  const amBad=count(Object.entries(S.days).filter(([,v])=>v.amRating&&v.amRating<=5).map(([k,v])=>[k,{reasons:v.amReasons}]),AM_DOWN);
+  if(amBad.length)h+=`<p><strong>Low mornings</strong> most often came with: ${amBad.map(([r,n])=>`${r} (${n})`).join(', ')}.</p>`;
   return h+'</div>';
+}
+
+// ----- weekly review with Claude -----
+// Entries never leave the phone on their own. This builds a prompt Kev can copy and paste into Claude himself.
+const reviewDue=()=>{const n=Object.values(S.days).filter(v=>v.pmDone||v.amDone).length;return n>=5&&Date.now()-(S.lastReview||0)>7*864e5};
+function reviewCard(){
+  const n=Object.keys(S.days).length,last=S.lastReview?new Date(S.lastReview).toLocaleDateString('en-GB',{day:'numeric',month:'long'}):null;
+  return`<div class="card${reviewDue()?' done':''}"><div class="lab">Weekly review with Claude</div>
+  <p>${reviewDue()?'Your weekly review is due.':'Once a week, ask Claude to read your last two weeks and tell you what it sees.'}</p>
+  <p class="tag">Tap copy, open Claude, paste and send. Your entries go to Claude only when you paste them.${last?` Last review: ${last}.`:''}</p>
+  <button class="btn pri" data-act="review" ${n?'':'disabled'}>Copy my last two weeks</button>
+  <a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a></div>`;
+}
+function reviewPrompt(){
+  const from=addDays(today(),-13),L=[],j=a=>(a||[]).join(', ');
+  for(const[ds,v]of Object.entries(S.days).filter(([k])=>k>=from).sort()){
+    const r=[`${nice(ds)}`];
+    if(v.amRating)r.push(`- Morning: ${v.amRating}/10${v.amReasons&&v.amReasons.length?` (${j(v.amReasons)})`:''}${v.amNote?`. "${v.amNote}"`:''}`);
+    (v.worries||[]).forEach(w=>r.push(`- Worry [${w.topic}, felt ${LIKELY[w.likely]||'?'}]: "${w.text}" → ${w.outcome?{no:"didn't happen",partly:'partly happened',yes:'happened'}[w.outcome]:'not checked'}${w.asBad&&w.outcome&&w.outcome!=='no'?`, ${{less:'less bad than feared',same:'about as bad as feared',worse:'worse than feared'}[w.asBad]}`:''}${w.coped?`. Coped by: "${w.coped}"`:''}`));
+    if(v.intention)r.push(`- Intention: "${v.intention}" → ${{kept:'kept',partly:'partly kept',not:'not kept'}[v.intentionResult]||'not reviewed'}${v.intentionNote?`. "${v.intentionNote}"`:''}`);
+    if(v.rating)r.push(`- Evening: ${v.rating}/10${v.reasons&&v.reasons.length?` (${j(v.reasons)})`:''}${v.ratingNote?`. "${v.ratingNote}"`:''}`);
+    if(v.different)r.push(`- Would do differently: "${v.different}"`);
+    if(r.length>1)L.push(r.join('\n'));
+  }
+  const s=stats(),all=s.C.length?`Across all ${s.C.length} worries I've checked since I started, ${s.no} didn't happen, ${s.partly} partly happened and ${s.yes} happened.`:'';
+  return`I use an app called Steady to reduce my anxiety. Each morning I rate how I feel, write my worries down as specific predictions and set one intention. Each evening I check whether the worries happened and rate the day. The app's teachings combine Stoic philosophy (Epictetus, Seneca, Marcus Aurelius) with CBT and ACT techniques for anxiety.
+
+Please review my last two weeks. Be candid and specific, and encouraging where it's earned. No flattery, no lecture. Keep it under 300 words.
+
+1. What does my worry record show? Which kinds of worry come true, and which don't?
+2. What do my good days have in common, and what do my hard days have in common?
+3. How do my mornings compare with how the day actually turns out?
+4. Name one pattern I might not have noticed.
+5. Give me one thing to do more of next week and one thing to try dropping. Make them concrete and small.
+6. End with one Stoic line that fits what you've seen.
+
+${all}
+
+My entries:
+
+${L.join('\n\n')||'(No entries in the last two weeks.)'}`;
+}
+async function copyReview(){
+  const text=reviewPrompt(),b=$('[data-act="review"]');
+  try{await navigator.clipboard.writeText(text)}
+  catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
+  S.lastReview=Date.now();save();
+  if(b){b.textContent='Copied. Now open Claude and paste';b.disabled=true}
 }
 
 // ----- settings -----
@@ -284,9 +356,10 @@ function bind(){
     const i=el.querySelector('input[data-f]');if(i)i.oninput=()=>{w.coped=i.value;save()};
   });
   const ir=$('#ires');if(ir)ir.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ir.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');day().intentionResult=c.dataset.v;save()});
-  const rt=$('#rate');if(rt)rt.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const d=day(),v=+c.dataset.v,keep=new Set([...(v<=6?DOWN:[]),...(v>=4?UP:[])]);
-    rt.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');d.rating=v;d.reasons=(d.reasons||[]).filter(x=>keep.has(x));save();$('#rfollow').innerHTML=ratingFollow(d);bindRating()});
-  bindRating();
+  $$('[data-rate]').forEach(rt=>{const c=RATE[rt.dataset.rate];
+    rt.querySelectorAll('.chip').forEach(btn=>btn.onclick=()=>{const d=day(),v=+btn.dataset.v,keep=new Set([...(v<=6?c.down:[]),...(v>=4?c.up:[])]);
+      rt.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===btn));d[c.key]=v;d[c.rs]=(d[c.rs]||[]).filter(x=>keep.has(x));save();$('#follow-'+c.id).innerHTML=ratingFollow(c,d);bindRating(c)});
+    bindRating(c)});
   const rf=$('#rfile');if(rf)rf.onchange=restore;
 }
 function keepIntent(){const i=$('#intent');if(i)day().intention=i.value.trim()}
@@ -306,7 +379,9 @@ function act(a){
     d.pmDone=Date.now();d.closing=closingLine();save();render();
   }
   else if(a==='reopenpm'){d.pmDone=null;save();render()}
+  else if(a==='gopat')go('pat');
   else if(a==='backup')backup();
+  else if(a==='review')copyReview();
   else if(a==='restore')$('#rfile').click();
 }
 function alertInline(msg){let e=$('#msg');if(!e){e=document.createElement('p');e.id='msg';e.className='tag';e.style.color='var(--acc)';$('[data-act="pmsave"]').before(e)}e.textContent=msg}
