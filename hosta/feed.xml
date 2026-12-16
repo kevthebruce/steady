@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Hosta</title>
+<link>https://kevthebruce.github.io/steady/</link>
+<atom:link href="https://kevthebruce.github.io/steady/hosta/feed.xml" rel="self" type="application/rss+xml"/>
+<language>en-gb</language>
+<description>A personal sleep recording from Steady: a calm evening at Hosta beach.</description>
+<itunes:author>Steady</itunes:author>
+<itunes:summary>A personal sleep recording from Steady.</itunes:summary>
+<itunes:image href="https://kevthebruce.github.io/steady/hosta/cover.jpg"/>
+<image><url>https://kevthebruce.github.io/steady/hosta/cover.jpg</url><title>Hosta</title><link>https://kevthebruce.github.io/steady/</link></image>
+<itunes:category text="Health &amp; Fitness"/>
+<itunes:explicit>false</itunes:explicit>
+<itunes:type>episodic</itunes:type>
+<itunes:block>Yes</itunes:block>
+<lastBuildDate>Wed, 16 Dec 2026 20:19:48 GMT</lastBuildDate>
+<item>
+<title>Hosta (short version)</title>
+<description>Earphones in. The recording ends and fades to silence on its own.</description>
+<enclosure url="https://kevthebruce.github.io/steady/hosta/hosta-short.mp3" length="7692164" type="audio/mpeg"/>
+<guid isPermaLink="false">hosta-short-1</guid>
+<pubDate>Wed, 16 Dec 2026 20:19:48 GMT</pubDate>
+<itunes:duration>00:08:01</itunes:duration>
+<itunes:explicit>false</itunes:explicit>
+</item>
+</channel>
+</rss>
