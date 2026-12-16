@@ -54,8 +54,9 @@ ol{padding-left:22px;margin:8px 0}li{margin:4px 0}
 <main id="app"></main>
 </div>
 <nav id="nav">
-<button data-v="am">Morning</button><button data-v="pm">Evening</button><button data-v="pat">Patterns</button><button data-v="set">Settings</button>
+<button data-v="am">Morning</button><button data-v="pm">Evening</button><button data-v="pat">Patterns</button><button data-v="sleep">Sleep</button><button data-v="set">Settings</button>
 </nav>
+<audio id="hosta" preload="none" playsinline></audio>
 <script>
 const VAPID='BLtujquCe98tLb3hPT5y5RYOQ63mKEv8VoGVlUaxC8vqwY8hw6H2_9lgylKGtVLF9GR4w7Xso8kXQ5aeTAnoV4U';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -119,8 +120,36 @@ function render(){
   if(view==='am')a.innerHTML=morning();
   else if(view==='pm')a.innerHTML=evening();
   else if(view==='pat')a.innerHTML=patterns();
+  else if(view==='sleep'){a.innerHTML=sleepView();bindSleep();return}
   else{a.innerHTML=settings();initReminders()}
   bind();
+}
+
+// ---------- sleep: the Hosta recording ----------
+const HOSTA={file:'hosta/hosta-short.mp3',feed:'kevthebruce.github.io/steady/hosta/feed.xml'};
+function sleepView(){
+  const au=$('#hosta'),on=au&&!au.paused;
+  return`<div class="card"><div class="lab">Sleep</div><h3>Hosta</h3>
+  <p>A calm evening at Hosta, then the sea fades to silence on its own. Earphones in, lights off.</p>
+  <a class="btn pri" href="podcast://${HOSTA.feed}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Play in Apple Podcasts</a>
+  <p class="tag">Keeps playing with the phone locked. The first time, Podcasts asks you to follow the show: tap Follow, then play the episode. After that Hosta is in your Podcasts library.</p>
+  <button class="link" id="hcopy">Button didn't open Podcasts? Copy the address</button>
+  <p class="tag hide" id="hhelp">Copied. In Podcasts: Library, then the … button at the top, then Follow a Show by URL. Paste, then Follow.</p></div>
+  <div class="card"><div class="lab">Or play it here</div>
+  <button class="btn" id="hplay">${on?'Pause':'Play here'}</button>
+  <p class="tag">Plays while Steady is open. If it stops when the phone locks, use Apple Podcasts.</p></div>`;
+}
+function bindSleep(){
+  const au=$('#hosta');
+  $('#hplay').onclick=()=>{
+    if(!au.src||!au.src.endsWith(HOSTA.file))au.src=HOSTA.file;
+    if(au.paused){
+      if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Hosta',artist:'Steady',artwork:[{src:'hosta/cover.jpg',sizes:'1400x1400',type:'image/jpeg'}]});
+      au.play().catch(()=>{$('#hplay').textContent='Tap again to play'});
+    }else au.pause();
+  };
+  au.onplay=au.onpause=au.onended=()=>{const b=$('#hplay');if(b)b.textContent=au.paused?'Play here':'Pause'};
+  $('#hcopy').onclick=async()=>{const u='https://'+HOSTA.feed;try{await navigator.clipboard.writeText(u)}catch(e){prompt('Copy this address',u)}$('#hhelp').classList.remove('hide')};
 }
 
 function teachingCard(t,mode){
