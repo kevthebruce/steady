@@ -25,7 +25,7 @@ const n = Math.round((dayUTC(+london.year, +london.month, +london.day) - dayUTC(
 const t = C.days[((n % 56) + 56) % 56];
 
 const msg = SLOT === 'pm'
-  ? { title: 'Steady: evening', body: `${t.evening} Two minutes, then put the day down.`, url: APP + '?t=pm', tag: 'steady-pm' }
+  ? { title: 'Steady: evening', body: 'How was today? One score, one question, then the day is done.', url: APP + '?t=pm', tag: 'steady-pm' }
   : { title: SLOT === 'test' ? `Steady (test): ${t.title}` : `Steady: ${t.title}`, body: `${t.text} (${t.source.split(',')[0]})`, url: APP + '?t=am', tag: 'steady-am' };
 
 // subs.txt holds the setup code(s) from the app. They're safe in public: nobody can push to them without VAPID_PRIVATE.
