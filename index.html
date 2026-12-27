@@ -10,6 +10,7 @@ main{max-width:460px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 20
 h1{font-size:30px;margin:0}p{margin:0}label{display:grid;gap:6px}
 input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}
 .main{display:block;width:100%;min-height:52px;padding:13px;border:0;border-radius:12px;background:var(--btn);color:var(--onbtn);font:600 18px system-ui;text-align:center;text-decoration:none}
+.up{display:block;padding:30px 24px;border-radius:20px;background:var(--btn);color:var(--onbtn);font:600 30px/1.2 system-ui;text-decoration:none}.up small{display:block;margin-top:6px;font:16px system-ui;opacity:.85}
 .quiet{display:grid;gap:4px;margin-top:20px;justify-items:start}.quiet a,.quiet button{border:0;background:none;padding:10px 0;font:15px system-ui;color:var(--mute);text-decoration:underline}
 [hidden]{display:none}
 </style></head><body><main>
@@ -18,6 +19,7 @@ input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px 
 <label for="addr">Address<input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/…"></label>
 <p id="err" role="alert" hidden>That doesn’t look right. It should start with https://script.google.com/macros/s/ and end with /exec.</p>
 <button class="main">Save and open</button></form>
+<a class="up" id="up" href="up/" hidden>Craving?<br>Up you get.<small>Tap here</small></a>
 <a class="main" id="open" hidden>Open Steady</a>
 <div class="quiet"><button type="button" id="change" hidden>Change the address</button><a href="old.html">Sleep recording, reminders and old entries</a></div>
 </main>
@@ -27,11 +29,14 @@ input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px 
 const K='steady-home',$=i=>document.getElementById(i);
 const ok=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
 let u='';try{u=localStorage.getItem(K)||''}catch(e){}
-function show(edit){const ready=ok(u)&&!edit;$('setup').hidden=ready;$('setup').style.display=ready?'none':'grid';$('open').hidden=$('change').hidden=!ready;if(ready)$('open').href=u}
+function show(edit){const ready=ok(u)&&!edit;$('setup').hidden=ready;$('setup').style.display=ready?'none':'grid';$('open').hidden=$('up').hidden=$('change').hidden=!ready;if(ready)$('open').href=u}
 $('setup').addEventListener('submit',e=>{e.preventDefault();const v=$('addr').value.trim();$('err').hidden=ok(v);if(!ok(v))return;u=v;try{localStorage.setItem(K,u)}catch(_){}show();location.href=u});
 $('change').addEventListener('click',()=>{$('addr').value=u;show(true)});
 show();
 const nav=performance.getEntriesByType('navigation')[0];
-if(ok(u)&&(!nav||nav.type!=='back_forward'))location.href=u;
+// Late at night (9pm to 5am) the icon stops here, so the craving button is the first thing you see.
+// By day, and from a reminder, it goes straight to the private page.
+const late=()=>{const h=new Date().getHours();return h>=21||h<5};
+if(ok(u)&&(!nav||nav.type!=='back_forward')&&(!late()||/[?&]t=/.test(location.search)))location.href=u;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
