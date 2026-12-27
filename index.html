@@ -11,6 +11,7 @@ h1{font-size:30px;margin:0}p{margin:0}label{display:grid;gap:6px}
 input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}
 .main{display:block;width:100%;min-height:52px;padding:13px;border:0;border-radius:12px;background:var(--btn);color:var(--onbtn);font:600 18px system-ui;text-align:center;text-decoration:none}
 .up{display:block;padding:30px 24px;border-radius:20px;background:var(--btn);color:var(--onbtn);font:600 30px/1.2 system-ui;text-decoration:none}.up small{display:block;margin-top:6px;font:16px system-ui;opacity:.85}
+.second{background:transparent;color:var(--btn);border:2px solid var(--btn)}
 .quiet{display:grid;gap:4px;margin-top:20px;justify-items:start}.quiet a,.quiet button{border:0;background:none;padding:10px 0;font:15px system-ui;color:var(--mute);text-decoration:underline}
 [hidden]{display:none}
 </style></head><body><main>
@@ -20,7 +21,7 @@ input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px 
 <p id="err" role="alert" hidden>That doesn’t look right. It should start with https://script.google.com/macros/s/ and end with /exec.</p>
 <button class="main">Save and open</button></form>
 <a class="up" id="up" href="up/" hidden>Craving?<br>Up you get.<small>Tap here</small></a>
-<a class="main" id="open" hidden>Open Steady</a>
+<a class="main second" id="open" hidden>My day</a>
 <div class="quiet"><button type="button" id="change" hidden>Change the address</button><a href="old.html">Sleep recording, reminders and old entries</a></div>
 </main>
 <script>
@@ -34,9 +35,9 @@ $('setup').addEventListener('submit',e=>{e.preventDefault();const v=$('addr').va
 $('change').addEventListener('click',()=>{$('addr').value=u;show(true)});
 show();
 const nav=performance.getEntriesByType('navigation')[0];
-// Late at night (9pm to 5am) the icon stops here, so the craving button is the first thing you see.
-// By day, and from a reminder, it goes straight to the private page.
-const late=()=>{const h=new Date().getHours();return h>=21||h<5};
-if(ok(u)&&(!nav||nav.type!=='back_forward')&&(!late()||/[?&]t=/.test(location.search)))location.href=u;
+// The icon always stops here, so the craving button is the first thing you see. Only a reminder (?t=am or ?t=pm)
+// goes straight on to the private page, and it stays blank on the way so nothing flashes up.
+if(ok(u)&&(!nav||nav.type!=='back_forward')&&/[?&]t=/.test(location.search)){document.body.style.visibility='hidden';location.href=u}
+addEventListener('pageshow',e=>{if(e.persisted)document.body.style.visibility=''});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
