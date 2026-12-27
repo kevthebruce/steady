@@ -1,43 +1,296 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><title>Steady</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://balzpcivfjbpzdzdfxkn.supabase.co; base-uri 'none'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Steady">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#111111);--ink:light-dark(#191919,#efefef);--mute:light-dark(#5b5f66,#a3a6ab);--line:light-dark(#c9ced6,#3a3d43);--btn:light-dark(#2f5785,#8db0db);--onbtn:light-dark(#ffffff,#111111)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,system-ui,sans-serif}
-main{max-width:460px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 20px 40px;display:grid;gap:16px}
-h1{font-size:30px;margin:0}p{margin:0}label{display:grid;gap:6px}
-input{font:16px system-ui;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}
-.main{display:block;width:100%;min-height:52px;padding:13px;border:0;border-radius:12px;background:var(--btn);color:var(--onbtn);font:600 18px system-ui;text-align:center;text-decoration:none}
-.up{display:block;padding:30px 24px;border-radius:20px;background:var(--btn);color:var(--onbtn);font:600 30px/1.2 system-ui;text-decoration:none}.up small{display:block;margin-top:6px;font:16px system-ui;opacity:.85}
-.second{background:transparent;color:var(--btn);border:2px solid var(--btn)}
-.quiet{display:grid;gap:4px;margin-top:20px;justify-items:start}.quiet a,.quiet button{border:0;background:none;padding:10px 0;font:15px system-ui;color:var(--mute);text-decoration:underline}
-[hidden]{display:none}
-</style></head><body><main>
-<h1>Steady</h1>
-<form id="setup" hidden style="display:grid;gap:16px"><p>Paste the address of your private Steady page. You only do this once, and it stays on this phone.</p>
-<label for="addr">Address<input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/…"></label>
-<p id="err" role="alert" hidden>That doesn’t look right. It should start with https://script.google.com/macros/s/ and end with /exec.</p>
-<button class="main">Save and open</button></form>
-<a class="up" id="up" href="up/" hidden>Craving?<br>Up you get.<small>Tap here</small></a>
-<a class="main second" id="open" hidden>My day</a>
-<div class="quiet"><button type="button" id="change" hidden>Change the address</button><a href="old.html">Sleep recording, reminders and old entries</a></div>
-</main>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#111111);--card:light-dark(#ffffff,#191919);--ink:light-dark(#191919,#efefef);--mute:light-dark(#5b5f66,#a3a6ab);--line:light-dark(#dde1e7,#303338);--data:light-dark(#257de0,#338ced);--btn:light-dark(#2f5785,#8db0db);--onbtn:light-dark(#ffffff,#111111)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}a{color:var(--btn)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:940px;margin:0 auto;padding:16px 16px 48px;display:grid;gap:14px}
+h1{font-size:26px;margin:0;letter-spacing:-.01em}h2{font-size:17px;margin:0}
+p{margin:0}.mute{color:var(--mute);font-size:15px}
+.card{background:var(--card);border-radius:14px;padding:16px;min-width:0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.big{font-size:32px;font-weight:650;letter-spacing:-.02em;margin:4px 0 0}
+.stack{display:grid;gap:12px}
+.scores{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.two{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.four{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.ringbox{display:grid;place-items:center;height:230px;font-size:20px;font-weight:600}.ringbox>*{grid-area:1/1}.ring{width:200px;height:200px;border-radius:50%;background:color-mix(in srgb,var(--data) 18%,transparent);border:2px solid var(--data);transform:scale(.6)}.ring.in{transform:scale(1);transition:transform 4s ease-in-out}.ring.out{transform:scale(.6);transition:transform 6s ease-in-out}.mid{text-align:center}
+@media(prefers-reduced-motion:reduce){.ring.in,.ring.out{transition:none;transform:scale(.8)}}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:6px 10px;cursor:pointer}
+button[aria-pressed=true],button.main{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+button:disabled{opacity:.45}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--data);outline-offset:2px}
+input{font:16px system-ui;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{font:16px/1.5 system-ui;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.live{padding:10px 2px 6px}.say{font-size:clamp(25px,7vw,34px);line-height:1.22;font-weight:600;letter-spacing:-.015em;text-wrap:balance;max-width:24em;margin-top:4px}dl{margin:10px 0 0;display:grid;gap:12px}dt{color:var(--mute);font-size:15px}dd{margin:0}.bed{font-size:22px;line-height:1.3;font-weight:600}.text{max-width:38em}.today{margin:14px 0 6px;max-width:36em}
+.plain{border:0;padding:0;color:var(--btn);font-size:15px;text-decoration:underline}
+label{display:grid;gap:4px;font-size:15px}
+svg{display:block;width:100%;height:132px;margin-top:10px;touch-action:pan-y}
+svg text{fill:var(--mute);font-size:12px}
+.tip{min-height:22px;font-size:14px;color:var(--mute)}
+code{word-break:break-all;font-size:14px}
+table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto;margin-top:10px}summary{cursor:pointer;min-height:30px}
+ol{margin:0;padding-left:22px;display:grid;gap:8px}
+[hidden]{display:none!important}
+.wrapup{max-width:940px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 0}.wrapup[hidden]+main{padding-top:max(20px,env(safe-area-inset-top))}
+.up{display:block;padding:24px 22px;border-radius:18px;background:var(--btn);color:var(--onbtn);font:650 27px/1.2 system-ui;text-decoration:none}.up small{display:block;margin-top:5px;font:16px system-ui;opacity:.85}.up:focus-visible{outline:3px solid var(--data);outline-offset:3px}
+.foot{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-top:10px}.foot a{color:var(--mute);font-size:15px;padding:10px 0}.foot .plain{color:var(--mute)}
+</style></head><body>
+<div class="wrapup" id="up"><a class="up" href="up/">Craving?<br>Up you get.<small>Tap here</small></a></div>
+<main id="app"><p class="mute">Loading your days.</p></main>
+<script src="supabase.js"></script>
 <script>
-// The Home Screen icon and its reminders live here. Your private page lives in your own Google account,
-// and its address is kept only on this phone, never in this public repo.
-const K='steady-home',$=i=>document.getElementById(i);
-const ok=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
-let u='';try{u=localStorage.getItem(K)||''}catch(e){}
-function show(edit){const ready=ok(u)&&!edit;$('setup').hidden=ready;$('setup').style.display=ready?'none':'grid';$('open').hidden=$('up').hidden=$('change').hidden=!ready;if(ready)$('open').href=u}
-$('setup').addEventListener('submit',e=>{e.preventDefault();const v=$('addr').value.trim();$('err').hidden=ok(v);if(!ok(v))return;u=v;try{localStorage.setItem(K,u)}catch(_){}show();location.href=u});
-$('change').addEventListener('click',()=>{$('addr').value=u;show(true)});
-show();
-const nav=performance.getEntriesByType('navigation')[0];
-// The icon always stops here, so the craving button is the first thing you see. Only a reminder (?t=am or ?t=pm)
-// goes straight on to the private page, and it stays blank on the way so nothing flashes up.
-if(ok(u)&&(!nav||nav.type!=='back_forward')&&/[?&]t=/.test(location.search)){document.body.style.visibility='hidden';location.href=u}
-addEventListener('pageshow',e=>{if(e.persisted)document.body.style.visibility=''});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(function(){
+var app=document.getElementById('app'),S,TEACH=null,pick={score:null,worry:null,out:{}},editing=false,flow=null,timer=null,code='';
+function busy(){return pick.score||pick.worry||Object.keys(pick.out).length||editing||flow}
+// Lines for a worry: text, who, and what kinds of worry it speaks to.
+var STOIC=[
+['We suffer more often in imagination than in reality.','Seneca','future'],
+['There are more things likely to frighten us than to crush us.','Seneca','future'],
+['It may happen, it may not. Meanwhile it is not happening. So look for the better outcome.','Seneca','future'],
+['Do not let the future unsettle you. You will meet it, if you have to, with the same good sense you are using today.','Marcus Aurelius','future work'],
+['Take the mask off things and look at them as they are. Most of what frightens us is the mask.','Seneca','future health'],
+['Some things are up to us and some are not. Your opinions, choices and actions are yours. Most of the rest is not.','Epictetus','nocontrol'],
+['Make the best of what is in your power, and take the rest as it comes.','Epictetus','nocontrol'],
+['It is not events that upset us, but the view we take of them.','Epictetus','nocontrol people'],
+['Everything has two handles: one to carry it by and one you cannot. Take hold of the one you can carry.','Epictetus','people family anger'],
+['What stands in the way becomes the way.','Marcus Aurelius','action work'],
+['First decide who you want to be. Then do what you have to do.','Epictetus','action'],
+['If something is hard for you, do not assume it is impossible. If it is humanly possible, it is within your reach.','Marcus Aurelius','action work enough'],
+['Build your life one action at a time, and be content if each does its job.','Marcus Aurelius','action work busy'],
+['Do not let the picture of your whole life crush you. Ask of this one difficulty: what exactly is unbearable here?','Marcus Aurelius','busy enough health'],
+['If you want calm, do less. Or rather, do only what is essential.','Marcus Aurelius','busy'],
+['Confine yourself to the present.','Marcus Aurelius','busy sleep'],
+['The mind needs rest. It comes back better and sharper for it.','Seneca','sleep busy'],
+['Cut away two things: fear of the future and the memory of old suffering. One no longer concerns you, the other not yet.','Seneca','sleep past'],
+['Leave the past alone, trust the future to take care of itself, and give the present your full attention.','Marcus Aurelius','past'],
+['We each love ourselves more than anyone, yet care more about others’ opinion of us than our own.','Marcus Aurelius','enough people'],
+['Do not waste what is left of your life guessing what other people are thinking.','Marcus Aurelius','enough people'],
+['If you want to improve, be content to be thought foolish now and then.','Epictetus','enough'],
+['Do the job in front of you properly, whether you are tired or rested, praised or criticised.','Marcus Aurelius','work enough'],
+['Do not tell yourself more than first impressions report.','Marcus Aurelius','people enough'],
+['When someone provokes you, it is your own judgement that has done the provoking. Take a moment before you react.','Epictetus','anger people'],
+['The best cure for anger is delay.','Seneca','anger'],
+['The best revenge is not to become like the one who wronged you.','Marcus Aurelius','anger people'],
+['Fit yourself to the life you have been given, and truly love the people you share it with.','Marcus Aurelius','family'],
+['Illness gets in the way of the body, not of your choices, unless you let it.','Epictetus','health'],
+['Do not be ashamed to need help.','Marcus Aurelius','health family'],
+['Wealth lies not in having much, but in wanting little.','Epictetus','money'],
+['It is not the person with too little who is poor, but the one who always wants more.','Seneca','money'],
+['Very little is needed for a good life. Most of it is in your way of thinking.','Marcus Aurelius','money']];
+var KINDS={
+anger:/angr|anger|furious|snap|shout|irritat|frustrat|temper|annoy/i,
+money:/money|cost|afford|debt|mortgage|spend|price|salary|bonus|bills?\b/i,
+health:/health|sick|pain|hospital|doctor|scan|chest|heart|weight|unwell|illness/i,
+enough:/good enough|imposter|judg|stupid|embarrass|look bad|caught out|fail|mess up|fool|impress|not up to/i,
+work:/\bwork|boss|manager|meeting|presentation|deadline|project|team|forecast|budget|\bjob\b|board|review/i,
+family:/daughter|\bson\b|wife|husband|partner|famil|\bmum|\bdad|parent|child|kids?\b/i,
+people:/friend|people|they think|argu|conflict|rude|critic|neighbour|committee|colleague/i,
+busy:/too much|overwhelm|busy|behind|no time|workload|organis/i,
+sleep:/sleep|awake|tired|insomnia|bedtime/i,
+past:/should have|shouldn|regret|yesterday|said something|last night|mistake/i};
+function stoic(w,skip){
+ var tags=Object.keys(KINDS).filter(function(k){return KINDS[k].test(w.text)}),extra=w.control==='no'?'nocontrol':w.control==='yes'?'action':'';
+ var r=STOIC.map(function(q,i){var t=q[2].split(' '),n=0;t.forEach(function(x){if(tags.indexOf(x)>=0)n+=3;if(x===extra)n+=2;if(x==='future')n+=1});return {i:i,n:n+(skip.indexOf(i)>=0?-100:0)}}).sort(function(a,b){return b.n-a.n||a.i-b.i});
+ return r[0].i}
+var URL_='https://balzpcivfjbpzdzdfxkn.supabase.co',KEY='sb_publishable_7vHz_mbcpoIZbYJ88rsmBQ_WVFALSb3'; // public by design: every table is locked to its owner
+var db=supabase.createClient(URL_,KEY,{auth:{storageKey:'steady-auth'}});
+function got(r){if(r.error)throw new Error(navigator.onLine===false?'You look offline. Try again in a moment.':r.error.message);return r.data}
+function London(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+var READ=function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},KEEP=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function load(){
+ return Promise.all([db.from('settings').select('*').maybeSingle(),db.from('days').select('*').order('date',{ascending:false}).limit(400),db.from('worries').select('*').order('date',{ascending:false}).limit(500),cravings()]).then(function(a){
+  var s=got(a[0])||{};KEEP('steady-me',{name:s.name||'',decided:s.decided||''});
+  return {today:London(),vow:s.vow||'',goals:s.goals||[],reminders:s.reminders||[],problem:s.problem||'',lastSync:s.last_sync?Date.parse(s.last_sync):0,
+   days:got(a[1]).reverse().map(function(d){return {date:d.date,sleepMin:d.sleep_min,restingHr:d.resting_hr,hrv:d.hrv,steps:d.steps,score:d.score,worry:d.worry}}),
+   worries:got(a[2]).reverse().map(function(w){return Object.assign({},w,{checked:w.checked||''})})}})}
+// The craving page works offline and keeps its log on the phone. This copies it to the account, and back after a reinstall.
+function cravings(){
+ var here=READ('steady-up',[]).filter(function(x){return x&&x.t&&x.out}),sig=JSON.stringify(here);
+ return (here.length&&READ('steady-up-sent','')!==sig?db.from('cravings').upsert(here.map(function(x){return {at:x.t,outcome:x.out}})).then(got):Promise.resolve()).then(function(){return db.from('cravings').select('at,outcome').order('at',{ascending:false}).limit(1000)}).then(got).then(function(all){
+  var by={};all.forEach(function(x){by[x.at]={t:Number(x.at),out:x.outcome}});READ('steady-up',[]).forEach(function(x){if(x&&x.t)by[x.t]=x});var m=Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.t-b.t});KEEP('steady-up',m);KEEP('steady-up-sent',JSON.stringify(m))}).catch(function(){})}
+var API={getState:load,refresh:load,
+ saveReminders:function(lines,vow,g){return db.from('settings').update({reminders:lines,vow:vow.trim(),goals:g,mine:true}).not('user_id','is',null).select().then(function(r){if(!got(r).length)throw new Error('Nothing was changed. Sign in again.');return load()})},
+ saveWorry:function(w){var old=(S.worries||[]).filter(function(x){return x.id===w.id})[0];return db.from('worries').upsert({id:w.id,date:old?old.date:London(),text:w.text,control:w.control,likely:w.likely,step:w.step}).then(got).then(load)},
+ saveToday:function(score,worry,out){var t=London();return Promise.all(Object.keys(out).map(function(id){var v=out[id]==='later'?'':out[id];return db.from('worries').update({outcome:v,checked:v?t:null}).eq('id',id).then(got)})).then(function(){return db.from('days').upsert({date:t,score:score,worry:worry}).then(got)}).then(load)}};
+function call(name){return API[name].apply(null,[].slice.call(arguments,1))}
+function el(tag,attrs,kids){var e=document.createElement(tag);attrs=attrs||{};Object.keys(attrs).forEach(function(k){if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])});(kids||[]).forEach(function(k){if(k)e.appendChild(k)});return e}
+function sv(tag,a,t){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.keys(a).forEach(function(k){e.setAttribute(k,a[k])});if(t!=null)e.textContent=t;return e}
+function add(iso,n){var d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function nice(iso,wk){return new Date(iso+'T12:00:00Z').toLocaleDateString('en-GB',wk?{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'})}
+function mean(a){return a.reduce(function(x,y){return x+y},0)/a.length}
+function hm(m){m=Math.round(m);return (m<60?'':Math.floor(m/60)+'h ')+(m%60)+'m'}
+function num(n){return Math.round(n).toLocaleString('en-GB')}
+var M=[
+ {k:'sleepMin',t:'Sleep',bar:1,f:hm,tick:function(v){return Math.round(v/60)+'h'},step:120,d:function(x){return hm(Math.abs(x))},min:10},
+ {k:'restingHr',t:'Resting heart rate',f:function(v){return num(v)+' bpm'},tick:num,step:5,d:function(x){return num(Math.abs(x))+' bpm'},min:1},
+ {k:'hrv',t:'Heart rate variability',f:function(v){return num(v)+' ms'},tick:num,step:10,d:function(x){return num(Math.abs(x))+' ms'},min:2},
+ {k:'steps',t:'Steps',bar:1,full:1,f:num,tick:num,step:5000,d:function(x){return num(Math.abs(x))},min:250},
+ {k:'score',t:'Your score',f:function(v){return v+' out of 10'},tick:num,lo:0,hi:10,step:5,d:function(x){return Math.abs(x).toFixed(1)},min:.3}];
+function windowDays(){var by={};S.days.forEach(function(d){by[d.date]=d});var out=[];for(var i=29;i>=0;i--){var k=add(S.today,-i);out.push(by[k]||{date:k})}return out}
+function has(d,k){return d[k]!=null&&d[k]!==''}
+function card(m,days){
+ var pts=days.filter(function(d){return has(d,m.k)&&!(m.full&&d.date===S.today)}),box=el('section',{'class':'card'},[el('h2',{text:m.t})]);
+ if(!pts.length){box.appendChild(el('p',{'class':'mute',text:m.k==='score'?'Your first score starts this chart.':'No numbers yet.'}));return box}
+ var last=pts[pts.length-1],rest=pts.slice(0,-1).map(function(d){return Number(d[m.k])}),msg=last.date===S.today?(m.k==='sleepMin'?'Last night':'Today'):last.date===add(S.today,-1)?'Yesterday':nice(last.date);
+ if(rest.length>=7){var diff=last[m.k]-mean(rest);msg+=Math.abs(diff)<m.min?', about your usual':', '+m.d(diff)+(diff>0?' above':' below')+' your usual'}
+ box.appendChild(el('p',{'class':'big',text:m.f(last[m.k])}));box.appendChild(el('p',{'class':'mute',text:msg}));
+ box.appendChild(chart(m,days,pts));return box}
+function chart(m,days,pts){
+ var W=340,H=132,L=44,R=8,T=8,B=22,v=pts.map(function(d){return Number(d[m.k])}),lo=m.lo!=null?m.lo:m.bar?0:Math.floor((Math.min.apply(0,v)-1)/m.step)*m.step,hi=m.hi||Math.ceil((Math.max.apply(0,v)+1)/m.step)*m.step,wrap=el('div'),tip=el('p',{'class':'tip','aria-live':'polite',text:'Last 30 days. Tap a day to see it.'});
+ var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':m.t+', last 30 days, from '+m.f(Math.min.apply(0,v))+' to '+m.f(Math.max.apply(0,v))}),slot=(W-L-R)/30;
+ function x(i){return L+slot*(i+.5)}function y(n){return T+(H-T-B)*(1-(n-lo)/(hi-lo))}
+ var st=m.step;while((hi-lo)/st>4)st*=2;
+ for(var g=lo;g<=hi;g+=st){svg.appendChild(sv('line',{x1:L,x2:W-R,y1:y(g),y2:y(g),stroke:'var(--line)','stroke-width':1}));svg.appendChild(sv('text',{x:L-6,y:y(g)+4,'text-anchor':'end'},m.tick(g)))}
+ svg.appendChild(sv('text',{x:L,y:H-4},nice(days[0].date)));svg.appendChild(sv('text',{x:W-R,y:H-4,'text-anchor':'end'},'Today'));
+ var path='',pen=false,marks={};
+ days.forEach(function(d,i){
+  if(pts.indexOf(d)<0){pen=false;return}
+  var n=Number(d[m.k]);
+  if(m.bar){var w=slot-2,h=y(lo)-y(n),r=Math.min(3,h),X=x(i)-w/2,Y=y(n),q=sv('path',{d:'M'+X+' '+y(lo)+'V'+(Y+r)+'Q'+X+' '+Y+' '+(X+r)+' '+Y+'H'+(X+w-r)+'Q'+(X+w)+' '+Y+' '+(X+w)+' '+(Y+r)+'V'+y(lo)+'Z',fill:'var(--data)'});svg.appendChild(q);marks[i]=q}
+  else{path+=(pen?'L':'M')+x(i)+' '+y(n);pen=true}});
+ if(!m.bar){svg.appendChild(sv('path',{d:path,fill:'none',stroke:'var(--data)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+  days.forEach(function(d,i){if(pts.indexOf(d)<0)return;var alone=!(i>0&&pts.indexOf(days[i-1])>=0)&&!(i<29&&pts.indexOf(days[i+1])>=0),end=d===pts[pts.length-1];if(alone||end)svg.appendChild(sv('circle',{cx:x(i),cy:y(d[m.k]),r:4,fill:'var(--data)',stroke:'var(--card)','stroke-width':2}))})}
+ var ring=sv('circle',{r:5,fill:'var(--data)',stroke:'var(--card)','stroke-width':2,visibility:'hidden'});svg.appendChild(ring);
+ function show(e){var b=svg.getBoundingClientRect(),scale=Math.min(b.width/W,b.height/H),px=(e.clientX-b.left-(b.width-W*scale)/2)/scale,i=Math.max(0,Math.min(29,Math.floor((px-L)/slot))),d=days[i],ok=pts.indexOf(d)>=0;
+  tip.textContent=nice(d.date)+': '+(ok?m.f(d[m.k]):'no reading');Object.keys(marks).forEach(function(k){marks[k].setAttribute('opacity',Number(k)===i?1:.45)});
+  if(ok&&!m.bar){ring.setAttribute('cx',x(i));ring.setAttribute('cy',y(d[m.k]));ring.setAttribute('visibility','visible')}else ring.setAttribute('visibility','hidden')}
+ svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);
+ wrap.appendChild(svg);wrap.appendChild(tip);return wrap}
+function link(key,word,fmt){
+ var p=S.days.filter(function(d){return has(d,'score')&&has(d,key)&&!(key==='steps'&&d.date===S.today)});
+ if(p.length<14)return {wait:14-p.length};
+ var s=p.map(function(d){return d[key]}).sort(function(a,b){return a-b}),mid=s[Math.floor(s.length/2)],a=[],b=[];
+ p.forEach(function(d){(d[key]>=mid?a:b).push(Number(d.score))});
+ if(a.length<5||b.length<5)return {text:'Your '+word+' has been too steady to compare yet.'};
+ var df=mean(a)-mean(b);
+ if(Math.abs(df)<.5)return {text:'No clear link between '+word+' and your score so far.'};
+ return {text:'On days with '+fmt(mid)+' or more '+word+' you scored '+mean(a).toFixed(1)+' on average, against '+mean(b).toFixed(1)+' on the others.'}}
+function links(){
+ var box=el('section',{'class':'card stack'},[el('h2',{text:'What goes with your better days'})]),r=[link('sleepMin','sleep',hm),link('steps','steps',num)],w=r.filter(function(x){return x.text});
+ w.forEach(function(x){box.appendChild(el('p',{text:x.text}))});
+ if(w.length)box.appendChild(el('p',{'class':'mute',text:'These are clues, not proof.'}));
+ else{var n=Math.min(r[0].wait||14,r[1].wait||14);box.appendChild(el('p',{text:n+(n===1?' more scored day':' more scored days')+' and this can start comparing.'}))}
+ return box}
+function worries(){
+ var W=(S.worries||[]).filter(function(w){return w.outcome}),on={};W.forEach(function(w){on[w.checked]=1});
+ // Days answered without a written worry count once each; written worries count one by one.
+ var a=S.days.filter(function(d){return (d.worry==='yes'||d.worry==='no')&&!on[d.date]}).map(function(d){return d.worry}).concat(W.map(function(w){return w.outcome})),y=a.filter(function(x){return x==='yes'}).length,part=a.filter(function(x){return x==='partly'}).length,n=a.length-y-part;
+ return el('section',{'class':'card'},[el('h2',{text:'Worries that came true'}),a.length?el('p',{'class':'big',text:y+' of '+a.length}):null,el('p',{'class':'mute',text:!a.length?'Your answers will add up here.':n?n+(n===1?' worry':' worries')+' did not happen'+(part?', and '+part+' partly did.':'.'):'Each one so far did happen, and you got through it.'})])}
+function remind(){
+ var mine=S.reminders.length?S.reminders:[''],vow=S.vow;
+ if(!editing){var n=Math.floor(Date.parse(S.today+'T12:00:00Z')/864e5);return el('section',{'class':'live'},[el('h2',{'class':'mute',text:'My vow'}),el('p',{'class':'say',text:vow}),el('p',{'class':'today',text:mine[n%mine.length]}),el('button',{'class':'plain edit',text:'Change my vow, goals or reminders',onclick:function(){editing=true;draw()}})])}
+ var vb=el('textarea',{id:'vow',rows:'5'}),gb=el('textarea',{id:'goals',rows:'8'}),box=el('textarea',{id:'lines',rows:'12'}),err=el('p',{role:'alert',hidden:''}),save=el('button',{'class':'main',text:'Save'});vb.value=vow;gb.value=goals().join(String.fromCharCode(10));box.value=mine.join(String.fromCharCode(10));
+ save.addEventListener('click',function(){var cut=function(b){return b.value.split(String.fromCharCode(10)).map(function(x){return x.trim()}).filter(Boolean)},v=cut(box),g=cut(gb);save.disabled=true;
+  call('saveReminders',v,vb.value,g).then(function(s){S=s;editing=false;draw()},function(e){err.hidden=false;err.textContent='Not saved. '+e.message;save.disabled=false})});
+ return el('section',{'class':'card stack'},[el('label',{text:'My vow, shown every day'},[vb]),el('label',{text:'My goals, one per line'},[gb]),el('label',{text:'How I want to live. One line each, one shown a day.'},[box]),save,el('button',{text:'Cancel',onclick:function(){editing=false;draw()}}),err])}
+function teaching(){
+ if(!TEACH)return null;
+ var n=Math.round((Date.parse(S.today+'T12:00:00Z')-Date.parse(TEACH.startDate+'T12:00:00Z'))/864e5),t=TEACH.days[((n%56)+56)%56];
+ return el('section',{'class':'card stack'},[el('h2',{text:t.title}),el('p',{'class':'text',text:t.text}),el('p',{'class':'mute',text:t.source}),el('p',{'class':'text',text:t.practice})])}
+function goals(){return S.goals||[]}
+function goalCard(){
+ return el('section',{'class':'card'},[el('h2',{text:'My goals'}),el('dl',{},goals().map(function(g){var i=g.indexOf(':'),k=i>0&&i<30;return el('div',{},[k?el('dt',{text:g.slice(0,i)}):null,el('dd',{text:k?g.slice(i+1).trim():g})])}))])}
+function tools(){
+ return el('div',{'class':'two'},[el('button',{'class':'main',text:'I’m worried',onclick:function(){flow={step:'write',w:{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:'',control:'',likely:'',step:''},seen:[]};draw();scrollTo(0,0)}}),
+  el('button',{text:'Breathe',onclick:function(){flow={step:'breathe',only:1};draw();scrollTo(0,0)}})])}
+function pending(){var cut=add(S.today,-14);return (S.worries||[]).filter(function(w){return w.date>=cut&&(!w.outcome||w.checked===S.today)})}
+function putWorry(w){return call('saveWorry',w).then(function(s){S=s})}
+function leave(){clearTimeout(timer);flow=null;draw();scrollTo(0,0)}
+function field(name,label,rows,hint){var t=el('textarea',{rows:String(rows),id:'f-'+name,placeholder:hint||''});t.value=flow.w[name];t.addEventListener('input',function(){flow.w[name]=t.value});return el('label',{text:label},[t])}
+function drawFlow(){
+ clearTimeout(timer);app.textContent='';var err=el('p',{role:'alert',hidden:''}),w=flow.w,box=el('section',{'class':'card stack'});
+ function next(step){return function(){flow.step=step;draw();scrollTo(0,0)}}
+ function saveThen(b,label,done){b.disabled=true;b.textContent='Saving';putWorry(w).then(done,function(e){err.hidden=false;err.textContent='Not saved. '+e.message;b.disabled=false;b.textContent=label})}
+ function kid(k){box.appendChild(k);return k}
+ if(flow.step==='write'){
+  kid(el('h1',{text:'What’s worrying you?'}));kid(field('text','Write it as a prediction. What exactly do you fear will happen?',4,'e.g. Thursday’s meeting will go badly'));
+  var b=kid(el('button',{'class':'main',text:'Next',onclick:function(){if(!w.text.trim()){err.hidden=false;err.textContent='Write a few words first.';return}saveThen(b,'Next',next('work'))}}));
+  kid(el('button',{text:'Close',onclick:leave}))}
+ else if(flow.step==='work'){
+  kid(el('h1',{text:'Work through it'}));kid(el('p',{'class':'text',text:w.text}));
+  kid(field('likely','What is most likely to happen, going by what you know?',3));
+  kid(el('h2',{text:'Can you do anything about it?'}));
+  var st=field('step','The one next step you can take',2);st.hidden=w.control!=='yes';
+  var g=kid(el('div',{'class':'two',role:'group','aria-label':'Can you do anything about it?'}));
+  [['yes','Yes, some of it'],['no','No']].forEach(function(o){g.appendChild(el('button',{text:o[1],'aria-pressed':String(w.control===o[0]),onclick:function(e){w.control=o[0];[].forEach.call(g.children,function(x){x.setAttribute('aria-pressed',String(x===e.currentTarget))});st.hidden=o[0]!=='yes';no.hidden=o[0]!=='no'}}))});
+  kid(st);var no=kid(el('p',{text:'Then it isn’t yours to carry. Your part is how you meet it, and you can do that.'}));no.hidden=w.control!=='no';
+  var c=kid(el('button',{'class':'main',text:'Next',onclick:function(){if(w.control!=='yes')w.step='';saveThen(c,'Next',next('breathe'))}}))}
+ else if(flow.step==='breathe'){
+  kid(el('h1',{text:'Breathe'}));kid(el('p',{text:'One minute. In through your nose, then a longer, slower breath out.'}));
+  var word=el('span',{text:'Ready'});kid(el('div',{'class':'ringbox'},[el('div',{'class':'ring'}),word]));var left=kid(el('p',{'class':'mute mid',text:'6 breaths'}));
+  var go=kid(el('button',{'class':'main',text:flow.only?'Done':'Next',onclick:flow.only?leave:next('line')})),ring=box.querySelector('.ring'),n=0;
+  (function beat(){if(!flow||flow.step!=='breathe')return;if(n>=12){word.textContent='Well done';left.textContent='Notice how you feel now.';ring.className='ring';return}
+   var inn=n%2===0;word.textContent=inn?'Breathe in':'Breathe out';ring.className='ring '+(inn?'in':'out');var r=6-Math.floor(n/2);left.textContent=r+(r===1?' breath':' breaths')+' to go';n++;timer=setTimeout(beat,inn?4000:6000)})()}
+ else{
+  if(!flow.seen.length)flow.seen.push(stoic(w,[]));var q=STOIC[flow.seen[flow.seen.length-1]];
+  kid(el('p',{'class':'say',text:q[0]}));kid(el('p',{'class':'mute',text:q[1]}));
+  if(w.step)kid(el('p',{text:'Your next step: '+w.step}));
+  kid(el('p',{text:'It’s written down, so you can leave it here. I’ll ask in your evening check-in whether it happened.'}));
+  kid(el('button',{'class':'main',text:'Done',onclick:leave}));
+  kid(el('button',{text:'Show me another line',onclick:function(){if(flow.seen.length>=STOIC.length)flow.seen=[];flow.seen.push(stoic(w,flow.seen));draw()}}));
+  kid(el('p',{'class':'mute',text:'If it feels like too much to carry alone, talk to someone today. Samaritans are free on 116 123, day or night.'}))}
+ box.appendChild(err);app.appendChild(box)}
+function ask(){
+ var t=S.days.filter(function(d){return d.date===S.today})[0]||{},done=has(t,'score')&&has(t,'worry');
+ var bed=goals().filter(function(g){return /^health:/i.test(g)})[0];
+ if(done&&!pick.edit)return el('section',{'class':'card stack'},[el('h2',{text:'Today is logged'}),el('p',{text:'You gave today '+t.score+' out of 10. That is all you need to do.'}),bed?el('p',{'class':'bed',text:bed.slice(7).trim()}):null,el('button',{text:'Change it',onclick:function(){pick={score:t.score,worry:t.worry,edit:1,out:{}};pending().forEach(function(w){pick.out[w.id]=w.outcome||'later'});draw()}})]);
+ var save=el('button',{'class':'main',text:'Save today'}),err=el('p',{role:'alert',hidden:''});
+ function group(cls,key,opts){var g=el('div',{'class':cls,role:'group','aria-label':key==='score'?'Score':'Worry'});opts.forEach(function(o){g.appendChild(el('button',{text:o[1],'aria-pressed':String(pick[key]===o[0]),onclick:function(e){pick[key]=o[0];[].forEach.call(g.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});ready()}}))});return g}
+ var list=pending();
+ function ready(){save.disabled=!(pick.score&&(list.length?list.every(function(w){return pick.out[w.id]}):pick.worry))}ready();
+ save.addEventListener('click',function(){save.disabled=true;save.textContent='Saving';call('saveToday',pick.score,verdict(),pick.out).then(function(s){S=s;pick={score:null,worry:null,out:{}};draw()},function(e){err.hidden=false;err.textContent='Not saved. '+e.message;save.textContent='Save today';ready()})});
+ return el('section',{'class':'card stack'},[el('h2',{text:'How was today?'}),group('scores','score',[1,2,3,4,5,6,7,8,9,10].map(function(n){return [n,String(n)]})),el('h2',{text:list.length?'Did it happen?':'Did what you worried about today happen?'})].concat(list.length?list.map(outcome):[group('three','worry',[['no','No'],['yes','Yes'],['none','No worry']])],[save,err]));
+ function verdict(){if(!list.length)return pick.worry;var v=list.map(function(w){return pick.out[w.id]});return v.indexOf('yes')>=0||v.indexOf('partly')>=0?'yes':v.indexOf('no')>=0?'no':'none'}
+ function outcome(w){var g=el('div',{'class':'four',role:'group','aria-label':w.text});[['no','No'],['partly','Partly'],['yes','Yes'],['later','Too early']].forEach(function(o){g.appendChild(el('button',{text:o[1],'aria-pressed':String(pick.out[w.id]===o[0]),onclick:function(e){pick.out[w.id]=o[0];[].forEach.call(g.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});ready()}}))});return el('div',{'class':'stack'},[el('p',{'class':'text',text:w.text}),g])}
+}
+function table(days){
+ var t=el('table',{},[el('tr',{},['Day','Sleep','Resting','HRV','Steps','Score'].map(function(h){return el('th',{text:h})}))]);
+ days.slice().reverse().forEach(function(d){t.appendChild(el('tr',{},[nice(d.date)].concat(M.map(function(m){return !has(d,m.k)?'':m.k==='sleepMin'?hm(d[m.k]):num(d[m.k])})).map(function(c){return el('td',{text:c})})))});
+ return el('details',{'class':'card'},[el('summary',{text:'See the numbers'}),el('div',{'class':'scroll'},[t])])}
+function held(){
+ var a=READ('steady-up',[]),h=a.filter(function(x){return x.out==='held'}).length;
+ return el('section',{'class':'card'},[el('h2',{text:'Cravings'}),a.length?el('p',{'class':'big',text:'Held firm '+h}):null,el('p',{'class':'mute',text:a.length?'Out of '+a.length+'. This number never goes back to zero.':'Each time you hold firm, it counts here.'})])}
+// Google: one small job, once an hour. The code carries a key that can only add numbers, never read anything.
+function script(k){return ['// Steady: sends your numbers to the Steady app once an hour.','function sendToSteady() {','  try { refresh(); } catch (e) {}','  var s = getState();',"  var r = UrlFetchApp.fetch('"+URL_+"/rest/v1/rpc/steady_ingest', {","    method: 'post', contentType: 'application/json', muteHttpExceptions: true,","    headers: { apikey: '"+KEY+"' },","    payload: JSON.stringify({ p_key: '"+k+"',","      p_state: { days: s.days, worries: s.worries, vow: s.vow, goals: s.goals, reminders: s.reminders, problem: s.problem } })","  });","  if (r.getResponseCode() >= 300) throw new Error('Steady said: ' + r.getContentText());","  Logger.log('Sent to Steady: ' + r.getContentText());",'}','function startSteady() {','  ScriptApp.getProjectTriggers().forEach(function (t) {',"    if (t.getHandlerFunction() === 'sendToSteady') ScriptApp.deleteTrigger(t);",'  });',"  ScriptApp.newTrigger('sendToSteady').timeBased().everyHours(1).create();",'  sendToSteady();','}'].join(String.fromCharCode(10))}
+function google(){
+ var err=el('p',{role:'alert',hidden:''}),b=el('button',{'class':'main',text:code?'Copy the code':S.lastSync?'Make a new code':'Get the code'}),t=code?el('textarea',{rows:'6',readonly:'','aria-label':'Code for Google'}):null;if(t)t.value=code;
+ b.addEventListener('click',function(){if(code){navigator.clipboard.writeText(code).then(function(){b.textContent='Copied'},function(){t.focus();t.select()});return}
+  b.disabled=true;db.rpc('new_courier_key').then(got).then(function(k){code=script(k);draw()}).catch(function(e){b.disabled=false;err.hidden=false;err.textContent=e.message})});
+ return [el('p',{text:'Google collects your sleep, heart rate and steps. This code tells it to send them here every hour, with your past days, worries, vow and goals.'}),el('p',{'class':'mute',text:'It goes at the bottom of your Steady script on Google. Then run startSteady once. Keep the code to yourself.'}),t,b,err]}
+function link2(){
+ if(!S.lastSync)return el('section',{'class':'card stack'},[el('h2',{text:'Bring your numbers across'})].concat(google()));
+ var h=(Date.now()-S.lastSync)/36e5;
+ return el('section',{'class':'stack'},[h>26||S.problem?el('p',{text:S.problem||'No new numbers from Google for '+Math.floor(h/24||1)+(h<48?' day.':' days.')}):null,el('details',{'class':'card'},[el('summary',{text:'Google link'}),el('div',{'class':'stack'},google())])])}
+function door(first,note){
+ var em=el('input',{type:'email',name:'email',autocomplete:'username',autocapitalize:'off',spellcheck:'false',required:''}),pw=el('input',{type:'password',name:'password',autocomplete:first?'new-password':'current-password',minlength:'10',required:''}),err=el('p',{role:'alert',hidden:''}),go=el('button',{'class':'main',type:'submit',text:first?'Set up Steady':'Sign in'});
+ if(note){err.hidden=false;err.textContent=note}
+ var f=el('form',{'class':'card stack'},[el('h2',{text:first?'Set up your sign-in':'Sign in'}),el('p',{'class':'mute',text:first?'You do this once. Choose a password of at least 10 characters, and let your iPhone save it.':'Your days are private, so they sit behind a password.'}),el('label',{text:'Email'},[em]),el('label',{text:'Password'},[pw]),go,err,el('button',{type:'button','class':'plain',text:first?'I already have a password':'First time here? Set up your sign-in',onclick:function(){door(!first)}})]);
+ f.addEventListener('submit',function(e){e.preventDefault();go.disabled=true;err.hidden=true;var who={email:em.value.trim(),password:pw.value};
+  (first?fetch(URL_+'/functions/v1/claim',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(who)}).then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'That did not work. Try again.')})}):Promise.resolve()).then(function(){return db.auth.signInWithPassword(who)}).then(got).then(start).catch(function(x){go.disabled=false;err.hidden=false;err.textContent=/invalid login/i.test(x.message)?'That email and password don’t match.':x.message})});
+ app.textContent='';app.appendChild(f);foot(false)}
+function foot(inn){
+ var g=READ2('steady-home');app.appendChild(el('nav',{'class':'foot'},[el('a',{href:'old.html',text:'Sleep recording and reminders'}),/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)?el('a',{href:g,text:'Old Google version'}):null,inn?el('button',{'class':'plain',text:'Sign out',onclick:function(){db.auth.signOut({scope:'local'}).then(function(){try{localStorage.removeItem('steady-me')}catch(e){}S=null;door(false)})}}):null]))}
+function READ2(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function draw(){
+ up.hidden=!!flow;if(flow){drawFlow();return}
+ var days=windowDays();app.textContent='';
+ app.appendChild(el('header',{},[el('h1',{text:nice(S.today,true)})]));
+ app.appendChild(remind());app.appendChild(tools());app.appendChild(ask());var th=teaching();if(!S.lastSync)app.appendChild(link2());if(th)app.appendChild(th);if(goals().length)app.appendChild(goalCard());
+ app.appendChild(el('div',{'class':'grid'},M.map(function(m){return card(m,days)}).concat([worries(),held()])));
+ app.appendChild(links());app.appendChild(table(days));
+ if(S.lastSync){app.appendChild(el('p',{'class':'mute',text:'Numbers updated '+new Date(S.lastSync).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}));app.appendChild(link2())}
+ foot(true)}
+var seen=Date.now(),up=document.getElementById('up');
+function start(){return load().then(function(s){KEEP('steady-been',1);S=s;draw()}).catch(function(e){app.textContent='';app.appendChild(el('p',{role:'alert',text:'Could not load your days. '+e.message}));app.appendChild(el('button',{text:'Try again',onclick:start}));foot(true)})}
+// Coming back to a page left open: fetch the new day.
+document.addEventListener('visibilitychange',function(){if(document.hidden||!S||Date.now()-seen<6e5||busy())return;seen=Date.now();load().then(function(s){if(busy())return;S=s;draw()}).catch(function(){})});
+fetch('teachings.json').then(function(x){return x.json()}).then(function(t){TEACH=t;if(S&&!busy())draw()}).catch(function(){});
+db.auth.getSession().then(function(x){if(x.data&&x.data.session)return start();door(!READ2('steady-been'))}).catch(function(){door(false)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
 </script></body></html>

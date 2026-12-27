@@ -1,10 +1,12 @@
 # Steady
 
-The Home Screen icon and reminders for Steady. The app itself is a private page in Kev's own Google account, so nothing personal lives in this repo.
+Kev's daily app. This repo is public, so nothing personal lives in it: personal words, scores and health numbers are in a private Supabase project, locked to one account.
 
-- `index.html`: the first screen, with the craving button and a button that opens the private page. Reminders go straight to the private page. Its address is pasted in once and kept only on the phone.
-- `up/`: the late-night craving page. Hold the circle, stand up, get a glass of water. Its log stays on the phone.
-- `old.html`: the earlier Steady, kept for the sleep recording, reminder setup and old entries, which are stored only on the phone (localStorage).
+- `index.html`: the whole app. Craving button, sign-in, vow, score, worries, goals and charts.
+- `up/`: the craving page. Hold the circle, stand up, get a glass of water. Works offline; the main page copies its log to the account.
+- `supabase.js`: supabase-js 2.121.0, unmodified, MIT licence.
+- Google link: the app makes a small script that Kev's Google Apps Script runs hourly. It posts sleep, heart rate and steps to `steady_ingest`, with a key that can only add. Entries made in Steady are never overwritten.
+- `old.html`: the earlier Steady, kept for the sleep recording, reminder setup and old entries, which are stored only on the phone.
 - `sw.js`, `manifest.webmanifest`: notifications and the Home Screen icon.
 - `teachings.json`: the eight-week course (56 days). Day index = days since `startDate` mod 56.
 - `send.mjs` and `.github/workflows/remind.yml`: send the two notifications on a schedule.
