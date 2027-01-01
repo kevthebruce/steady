@@ -200,6 +200,7 @@ function goalCard(){
 function tools(){
  return el('div',{'class':'two'},[el('button',{'class':'main',text:'I’m worried',onclick:function(){flow={step:'write',w:{id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:'',control:'',likely:'',step:''},seen:[]};draw();scrollTo(0,0)}}),
   el('button',{text:'Breathe',onclick:function(){flow={step:'breathe',only:1};draw();scrollTo(0,0)}}),
+  el('button',{style:'grid-column:1/-1',text:'Help me sleep',onclick:function(){location.href='sleep/'}}),
   el('button',{style:'grid-column:1/-1',text:READ('steady-learn',null)?'Finish my learning':'Add a learning',onclick:function(){learn(null)}})])}
 // Learnings from the book. Kept in the private account. A half-written one stays on the phone, so switching to Kindle and back loses nothing.
 function learned(){return S.learnings||[]}
@@ -317,7 +318,7 @@ function door(first,note){
   (first?fetch(URL_+'/functions/v1/claim',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(who)}).then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'That did not work. Try again.')})}):Promise.resolve()).then(function(){return db.auth.signInWithPassword(who)}).then(got).then(start).catch(function(x){go.disabled=false;err.hidden=false;err.textContent=/invalid login/i.test(x.message)?'That email and password don’t match.':x.message})});
  app.textContent='';app.appendChild(f);foot(false)}
 function foot(inn){
- var g=READ2('steady-home');app.appendChild(el('nav',{'class':'foot'},[el('a',{href:'old.html',text:'Sleep recording and reminders'}),/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)?el('a',{href:g,text:'Old Google version'}):null,inn?el('button',{'class':'plain',text:'Sign out',onclick:function(){db.auth.signOut({scope:'local'}).then(function(){try{localStorage.removeItem('steady-me');localStorage.removeItem('steady-learn');localStorage.removeItem('steady-seen')}catch(e){}S=null;door(false)})}}):null]))}
+ var g=READ2('steady-home');app.appendChild(el('nav',{'class':'foot'},[el('a',{href:'old.html',text:'Reminder setup and old entries'}),/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)?el('a',{href:g,text:'Old Google version'}):null,inn?el('button',{'class':'plain',text:'Sign out',onclick:function(){db.auth.signOut({scope:'local'}).then(function(){try{localStorage.removeItem('steady-me');localStorage.removeItem('steady-learn');localStorage.removeItem('steady-seen')}catch(e){}S=null;door(false)})}}):null]))}
 function READ2(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function draw(){
  up.hidden=!!flow;if(flow){drawFlow();return}
