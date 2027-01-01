@@ -103,7 +103,7 @@ function got(r){if(r.error)throw new Error(navigator.onLine===false?'You look of
 function London(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 var READ=function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},KEEP=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function load(){
- return Promise.all([db.from('settings').select('*').maybeSingle(),db.from('days').select('*').order('date',{ascending:false}).limit(400),db.from('worries').select('*').order('date',{ascending:false}).limit(500),cravings(),db.from('learnings').select('id,date,text').order('date',{ascending:false}).order('id',{ascending:false}).limit(500)]).then(function(a){
+ return Promise.all([db.from('settings').select('*').maybeSingle(),db.from('days').select('*').order('date',{ascending:false}).limit(400),db.from('worries').select('*').order('date',{ascending:false}).limit(500),cravings(),db.from('learnings').select('id,date,text,snippets').order('date',{ascending:false}).order('id',{ascending:false}).limit(500)]).then(function(a){
   var s=got(a[0])||{};var L=got(a[4]);KEEP('steady-me',{name:s.name||'',decided:s.decided||''});
   return {learnings:L,today:London(),vow:s.vow||'',goals:s.goals||[],reminders:s.reminders||[],problem:s.problem||'',lastSync:s.last_sync?Date.parse(s.last_sync):0,
    days:got(a[1]).reverse().map(function(d){return {date:d.date,sleepMin:d.sleep_min,restingHr:d.resting_hr,hrv:d.hrv,steps:d.steps,score:d.score,worry:d.worry}}),
@@ -115,7 +115,7 @@ function cravings(){
   var by={};all.forEach(function(x){by[x.at]={t:Number(x.at),out:x.outcome}});READ('steady-up',[]).forEach(function(x){if(x&&x.t)by[x.t]=x});var m=Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.t-b.t});KEEP('steady-up',m);KEEP('steady-up-sent',JSON.stringify(m))}).catch(function(){})}
 var API={getState:load,refresh:load,
  saveReminders:function(lines,vow,g){return db.from('settings').update({reminders:lines,vow:vow.trim(),goals:g,mine:true}).not('user_id','is',null).select().then(function(r){if(!got(r).length)throw new Error('Nothing was changed. Sign in again.');return load()})},
- saveLearning:function(x){return db.from('learnings').upsert({id:x.id,date:x.date||London(),text:x.text.trim()}).then(got).then(load)},
+ saveLearning:function(x){var old=learned().filter(function(y){return y.id===x.id})[0],same=old&&old.text===x.text.trim();return db.from('learnings').upsert({id:x.id,date:x.date||London(),text:x.text.trim(),snippets:same?old.snippets||[]:[]}).then(got).then(load)},
  dropLearning:function(id){return db.from('learnings').delete().eq('id',id).then(got).then(load)},
  saveWorry:function(w){var old=(S.worries||[]).filter(function(x){return x.id===w.id})[0];return db.from('worries').upsert({id:w.id,date:old?old.date:London(),text:w.text,control:w.control,likely:w.likely,step:w.step}).then(got).then(load)},
  saveToday:function(score,worry,out){var t=London();return Promise.all(Object.keys(out).map(function(id){var v=out[id]==='later'?'':out[id];return db.from('worries').update({outcome:v,checked:v?t:null}).eq('id',id).then(got)})).then(function(){return db.from('days').upsert({date:t,score:score,worry:worry}).then(got)}).then(load)}};
@@ -214,12 +214,32 @@ function drawLearn(box,err){
  [el('h1',{text:isNew?'What did I learn?':'Change this learning'}),el('label',{text:'And how will I use it?'},[t]),save,el('button',{text:isNew?'Close':'Cancel',onclick:leave})].forEach(function(k){box.appendChild(k)});
  if(!isNew){var sure=false,del=el('button',{'class':'plain',text:'Delete it'});del.addEventListener('click',function(){if(!sure){sure=true;del.textContent='Tap again to delete for good';return}del.disabled=true;call('dropLearning',l.id).then(function(s){S=s;leave()},function(e){sure=false;fail(del,'Delete it')(e);err.textContent='Not deleted. '+e.message})});box.appendChild(del)}}
 var WRAP='white-space:pre-wrap;overflow-wrap:anywhere';
-// One learning a day, oldest first, then round again.
+// Each learning is broken into snippets. Claude can write better ones into the account ({t, q}); until then, each sentence is one.
+var ASKS=['Where can I use this today?','When did I last see this in myself?','What would I do differently if I believed this?','Who else might need to hear this?','What is the smallest way to try this today?'];
+function sentences(t){
+ var a;try{a=Array.from(new Intl.Segmenter('en-GB',{granularity:'sentence'}).segment(t),function(x){return x.segment})}catch(e){a=t.split(/(?<=[.!?])\s+|\n+/)}
+ return a.map(function(x){return x.trim()}).filter(Boolean).reduce(function(o,x){if(o.length&&(x.length<15||o[o.length-1].length<15))o[o.length-1]+=' '+x;else o.push(x);return o},[])}
+function snippets(){
+ var out=[];learned().forEach(function(l){
+  var w=(Array.isArray(l.snippets)?l.snippets:[]).filter(function(x){return x&&x.t});
+  (w.length?w:sentences(l.text).map(function(t,i){return {t:t,q:ASKS[(i+l.text.length)%ASKS.length]}})).forEach(function(x){out.push({k:l.id+'|'+x.t,l:l.id,t:String(x.t),q:String(x.q||ASKS[0])})})});
+ return out}
+// Shows the one seen longest ago, and avoids the same learning twice in a row. What has been seen is kept on the phone.
+function choose(another){
+ var a=snippets(),log=READ('steady-seen',{});if(!a.length)return null;
+ if(!log||!log.at)log={at:{},n:0,day:'',now:''};
+ var cur=a.filter(function(x){return x.k===log.now})[0];
+ if(cur&&log.day===S.today&&!another)return cur;
+ var from=log.now.split('|')[0],rest=a.filter(function(x){return x.k!==log.now});if(!rest.length)rest=a;
+ rest.sort(function(x,y){return (log.at[x.k]||0)-(log.at[y.k]||0)||(x.l===from)-(y.l===from)});
+ var x=rest[0],keep={};a.forEach(function(y){if(log.at[y.k])keep[y.k]=log.at[y.k]});keep[x.k]=log.n+1;
+ KEEP('steady-seen',{at:keep,n:log.n+1,day:S.today,now:x.k});return x}
 function lesson(){
- var a=learned().slice().reverse();if(!a.length)return null;
- var x=a[Math.floor(Date.parse(S.today+'T12:00:00Z')/864e5)%a.length];
- return el('section',{'class':'card stack',id:'lesson'},[el('h2',{text:'What I’ve learned'}),el('p',{'class':'text',style:WRAP,text:x.text}),el('p',{'class':'mute',text:'Where can I use this today?'}),
-  el('details',{},[el('summary',{text:'All my learnings ('+a.length+')'}),el('div',{'class':'stack',style:'margin-top:10px'},learned().map(function(y){return el('div',{},[el('p',{'class':'mute',text:nice(y.date)}),el('p',{'class':'text',style:WRAP,text:y.text}),el('button',{'class':'plain','aria-label':'Change: '+y.text.slice(0,60),text:'Change',onclick:function(){learn(y)}})])}))])])}
+ var x=choose();if(!x)return null;
+ var t=el('p',{'class':'text',style:WRAP+';font-size:20px;line-height:1.35;font-weight:600',text:x.t}),q=el('p',{'class':'mute',text:x.q}),many=snippets().length>1;
+ return el('section',{'class':'card stack',id:'lesson'},[el('h2',{text:'From what I’ve learned'}),el('div',{'class':'stack','aria-live':'polite'},[t,q]),
+  many?el('button',{text:'Show me another',onclick:function(){var n=choose(true);t.textContent=n.t;q.textContent=n.q}}):null,
+  el('details',{},[el('summary',{text:'All my learnings ('+learned().length+')'}),el('div',{'class':'stack',style:'margin-top:10px'},learned().map(function(y){return el('div',{},[el('p',{'class':'mute',text:nice(y.date)}),el('p',{'class':'text',style:WRAP,text:y.text}),el('button',{'class':'plain','aria-label':'Change: '+y.text.slice(0,60),text:'Change',onclick:function(){learn(y)}})])}))])])}
 function pending(){var cut=add(S.today,-14);return (S.worries||[]).filter(function(w){return w.date>=cut&&(!w.outcome||w.checked===S.today)})}
 function putWorry(w){return call('saveWorry',w).then(function(s){S=s})}
 function leave(){clearTimeout(timer);flow=null;draw();scrollTo(0,0)}
@@ -297,7 +317,7 @@ function door(first,note){
   (first?fetch(URL_+'/functions/v1/claim',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(who)}).then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'That did not work. Try again.')})}):Promise.resolve()).then(function(){return db.auth.signInWithPassword(who)}).then(got).then(start).catch(function(x){go.disabled=false;err.hidden=false;err.textContent=/invalid login/i.test(x.message)?'That email and password don’t match.':x.message})});
  app.textContent='';app.appendChild(f);foot(false)}
 function foot(inn){
- var g=READ2('steady-home');app.appendChild(el('nav',{'class':'foot'},[el('a',{href:'old.html',text:'Sleep recording and reminders'}),/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)?el('a',{href:g,text:'Old Google version'}):null,inn?el('button',{'class':'plain',text:'Sign out',onclick:function(){db.auth.signOut({scope:'local'}).then(function(){try{localStorage.removeItem('steady-me');localStorage.removeItem('steady-learn')}catch(e){}S=null;door(false)})}}):null]))}
+ var g=READ2('steady-home');app.appendChild(el('nav',{'class':'foot'},[el('a',{href:'old.html',text:'Sleep recording and reminders'}),/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)?el('a',{href:g,text:'Old Google version'}):null,inn?el('button',{'class':'plain',text:'Sign out',onclick:function(){db.auth.signOut({scope:'local'}).then(function(){try{localStorage.removeItem('steady-me');localStorage.removeItem('steady-learn');localStorage.removeItem('steady-seen')}catch(e){}S=null;door(false)})}}):null]))}
 function READ2(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function draw(){
  up.hidden=!!flow;if(flow){drawFlow();return}

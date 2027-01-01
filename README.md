@@ -3,7 +3,7 @@
 Kev's daily app. This repo is public, so nothing personal lives in it: personal words, scores and health numbers are in a private Supabase project, locked to one account.
 
 - `index.html`: the whole app. Craving button, sign-in, vow, score, worries, goals and charts.
-- Learnings: a private record of what Kev learns from books, in the `learnings` table. One is shown each day near the top, in turn. The `kind` column is no longer used.
+- Learnings: a private record of what Kev learns from books, in the `learnings` table. Each is broken into snippets, and a different one is shown each day near the top. Written snippets go in the `snippets` column as `[{t, q}]`; without them, each sentence is one. Changing a learning clears its written snippets. The `kind` column is no longer used.
 - `up/`: the craving page. Hold the circle, stand up, get a glass of water. Works offline; the main page copies its log to the account.
 - `supabase.js`: supabase-js 2.121.0, unmodified, MIT licence.
 - Google link: the app makes a small script that Kev's Google Apps Script runs hourly. It posts sleep, heart rate and steps to `steady_ingest`, with a key that can only add. Entries made in Steady are never overwritten.
