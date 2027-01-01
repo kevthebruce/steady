@@ -103,8 +103,8 @@ function got(r){if(r.error)throw new Error(navigator.onLine===false?'You look of
 function London(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 var READ=function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},KEEP=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function load(){
- return Promise.all([db.from('settings').select('*').maybeSingle(),db.from('days').select('*').order('date',{ascending:false}).limit(400),db.from('worries').select('*').order('date',{ascending:false}).limit(500),cravings(),db.from('learnings').select('id,date,kind,text').order('date',{ascending:false}).order('id',{ascending:false}).limit(500)]).then(function(a){
-  var s=got(a[0])||{};var L=got(a[4]);KEEP('steady-me',{name:s.name||'',decided:s.decided||'',craving:L.filter(function(x){return x.kind==='craving'}).map(function(x){return x.text})});
+ return Promise.all([db.from('settings').select('*').maybeSingle(),db.from('days').select('*').order('date',{ascending:false}).limit(400),db.from('worries').select('*').order('date',{ascending:false}).limit(500),cravings(),db.from('learnings').select('id,date,text').order('date',{ascending:false}).order('id',{ascending:false}).limit(500)]).then(function(a){
+  var s=got(a[0])||{};var L=got(a[4]);KEEP('steady-me',{name:s.name||'',decided:s.decided||''});
   return {learnings:L,today:London(),vow:s.vow||'',goals:s.goals||[],reminders:s.reminders||[],problem:s.problem||'',lastSync:s.last_sync?Date.parse(s.last_sync):0,
    days:got(a[1]).reverse().map(function(d){return {date:d.date,sleepMin:d.sleep_min,restingHr:d.resting_hr,hrv:d.hrv,steps:d.steps,score:d.score,worry:d.worry}}),
    worries:got(a[2]).reverse().map(function(w){return Object.assign({},w,{checked:w.checked||''})})}})}
@@ -115,7 +115,7 @@ function cravings(){
   var by={};all.forEach(function(x){by[x.at]={t:Number(x.at),out:x.outcome}});READ('steady-up',[]).forEach(function(x){if(x&&x.t)by[x.t]=x});var m=Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.t-b.t});KEEP('steady-up',m);KEEP('steady-up-sent',JSON.stringify(m))}).catch(function(){})}
 var API={getState:load,refresh:load,
  saveReminders:function(lines,vow,g){return db.from('settings').update({reminders:lines,vow:vow.trim(),goals:g,mine:true}).not('user_id','is',null).select().then(function(r){if(!got(r).length)throw new Error('Nothing was changed. Sign in again.');return load()})},
- saveLearning:function(x){return db.from('learnings').upsert({id:x.id,date:x.date||London(),kind:x.kind,text:x.text.trim()}).then(got).then(load)},
+ saveLearning:function(x){return db.from('learnings').upsert({id:x.id,date:x.date||London(),text:x.text.trim()}).then(got).then(load)},
  dropLearning:function(id){return db.from('learnings').delete().eq('id',id).then(got).then(load)},
  saveWorry:function(w){var old=(S.worries||[]).filter(function(x){return x.id===w.id})[0];return db.from('worries').upsert({id:w.id,date:old?old.date:London(),text:w.text,control:w.control,likely:w.likely,step:w.step}).then(got).then(load)},
  saveToday:function(score,worry,out){var t=London();return Promise.all(Object.keys(out).map(function(id){var v=out[id]==='later'?'':out[id];return db.from('worries').update({outcome:v,checked:v?t:null}).eq('id',id).then(got)})).then(function(){return db.from('days').upsert({date:t,score:score,worry:worry}).then(got)}).then(load)}};
@@ -184,8 +184,8 @@ function worries(){
  var a=S.days.filter(function(d){return (d.worry==='yes'||d.worry==='no')&&!on[d.date]}).map(function(d){return d.worry}).concat(W.map(function(w){return w.outcome})),y=a.filter(function(x){return x==='yes'}).length,part=a.filter(function(x){return x==='partly'}).length,n=a.length-y-part;
  return el('section',{'class':'card'},[el('h2',{text:'Worries that came true'}),a.length?el('p',{'class':'big',text:y+' of '+a.length}):null,el('p',{'class':'mute',text:!a.length?'Your answers will add up here.':n?n+(n===1?' worry':' worries')+' did not happen'+(part?', and '+part+' partly did.':'.'):'Each one so far did happen, and you got through it.'})])}
 function remind(){
- var mine=S.reminders.length?S.reminders:[''],vow=S.vow,turn=S.reminders.concat(learned('line').map(function(x){return x.text}).reverse());if(!turn.length)turn=[''];
- if(!editing){var n=Math.floor(Date.parse(S.today+'T12:00:00Z')/864e5);return el('section',{'class':'live'},[el('h2',{'class':'mute',text:'My vow'}),el('p',{'class':'say',text:vow}),el('p',{'class':'today',text:turn[n%turn.length]}),el('button',{'class':'plain edit',text:'Change my vow, goals or reminders',onclick:function(){editing=true;draw()}})])}
+ var mine=S.reminders.length?S.reminders:[''],vow=S.vow;
+ if(!editing){var n=Math.floor(Date.parse(S.today+'T12:00:00Z')/864e5);return el('section',{'class':'live'},[el('h2',{'class':'mute',text:'My vow'}),el('p',{'class':'say',text:vow}),el('p',{'class':'today',text:mine[n%mine.length]}),el('button',{'class':'plain edit',text:'Change my vow, goals or reminders',onclick:function(){editing=true;draw()}})])}
  var vb=el('textarea',{id:'vow',rows:'5'}),gb=el('textarea',{id:'goals',rows:'8'}),box=el('textarea',{id:'lines',rows:'12'}),err=el('p',{role:'alert',hidden:''}),save=el('button',{'class':'main',text:'Save'});vb.value=vow;gb.value=goals().join(String.fromCharCode(10));box.value=mine.join(String.fromCharCode(10));
  save.addEventListener('click',function(){var cut=function(b){return b.value.split(String.fromCharCode(10)).map(function(x){return x.trim()}).filter(Boolean)},v=cut(box),g=cut(gb);save.disabled=true;
   call('saveReminders',v,vb.value,g).then(function(s){S=s;editing=false;draw()},function(e){err.hidden=false;err.textContent='Not saved. '+e.message;save.disabled=false})});
@@ -202,25 +202,24 @@ function tools(){
   el('button',{text:'Breathe',onclick:function(){flow={step:'breathe',only:1};draw();scrollTo(0,0)}}),
   el('button',{style:'grid-column:1/-1',text:READ('steady-learn',null)?'Finish my learning':'Add a learning',onclick:function(){learn(null)}})])}
 // Learnings from the book. Kept in the private account. A half-written one stays on the phone, so switching to Kindle and back loses nothing.
-var KIND=[['mini','Mini goal','A small goal that is 100% in my control'],['line','Daily line','Shown under my vow, in turn'],['craving','Craving','Shown when I’m tempted'],['worry','Worry','Shown after I work through a worry']];
-function learned(k){return (S.learnings||[]).filter(function(x){return !k||x.kind===k})}
-function learn(x){var d=READ('steady-learn',null);flow={step:'learn',edit:!!x,l:x?{id:x.id,date:x.date,kind:x.kind,text:x.text}:d&&d.id?d:{id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:'',text:''}};draw();scrollTo(0,0)}
+function learned(){return S.learnings||[]}
+function learn(x){var d=READ('steady-learn',null);flow={step:'learn',edit:!!x,l:x?{id:x.id,date:x.date,text:x.text}:d&&d.id?d:{id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:''}};draw();scrollTo(0,0)}
 function undraft(){try{localStorage.removeItem('steady-learn')}catch(e){}}
 function drawLearn(box,err){
- var l=flow.l,isNew=!flow.edit,t=el('textarea',{rows:'5',id:'f-learn',maxlength:'600',placeholder:'In my own words'}),save=el('button',{'class':'main',text:'Save'}),hint=el('p',{'class':'mute','aria-live':'polite'});
- function keep(){if(isNew){if(l.text.trim()||l.kind)KEEP('steady-learn',l);else undraft()}}
- function show(){var k=KIND.filter(function(o){return o[0]===l.kind})[0];hint.textContent=k?k[2]+'.':'Choose where it belongs.';save.disabled=!(l.kind&&l.text.trim())}
+ var l=flow.l,isNew=!flow.edit,t=el('textarea',{rows:'7',id:'f-learn',maxlength:'3000',placeholder:'In my own words'}),save=el('button',{'class':'main',text:'Save'});
  function fail(b,label){return function(e){err.hidden=false;err.textContent='Not saved. '+e.message;b.disabled=false;b.textContent=label}}
- t.value=l.text;t.addEventListener('input',function(){l.text=t.value;keep();show()});
- var g=el('div',{'class':'two',role:'group','aria-label':'Where it belongs'});
- KIND.forEach(function(o){g.appendChild(el('button',{text:o[1],'aria-pressed':String(l.kind===o[0]),onclick:function(e){l.kind=o[0];[].forEach.call(g.children,function(b){b.setAttribute('aria-pressed',String(b===e.currentTarget))});keep();show()}}))});
+ t.value=l.text;save.disabled=!l.text.trim();
+ t.addEventListener('input',function(){l.text=t.value;save.disabled=!l.text.trim();if(isNew){if(l.text.trim())KEEP('steady-learn',l);else undraft()}});
  save.addEventListener('click',function(){save.disabled=true;save.textContent='Saving';call('saveLearning',l).then(function(s){S=s;if(isNew)undraft();leave()},fail(save,'Save'))});
- [el('h1',{text:isNew?'What did I learn?':'Change this learning'}),el('label',{text:'And what will I do with it?'},[t]),g,hint,save,el('button',{text:isNew?'Close':'Cancel',onclick:leave})].forEach(function(k){box.appendChild(k)});
- if(!isNew){var sure=false,del=el('button',{'class':'plain',text:'Delete it'});del.addEventListener('click',function(){if(!sure){sure=true;del.textContent='Tap again to delete for good';return}del.disabled=true;call('dropLearning',l.id).then(function(s){S=s;leave()},function(e){sure=false;fail(del,'Delete it')(e);err.textContent='Not deleted. '+e.message})});box.appendChild(del)}
- show()}
-function book(){
- var a=learned();if(!a.length)return null;
- return el('details',{'class':'card'},[el('summary',{text:'From the book ('+a.length+')'}),el('div',{'class':'stack'},KIND.filter(function(o){return learned(o[0]).length}).map(function(o){return el('div',{'class':'stack'},[el('h2',{'class':'mute',text:o[1]})].concat(learned(o[0]).map(function(x){return el('div',{},[el('p',{'class':'text',style:'white-space:pre-wrap;overflow-wrap:anywhere',text:x.text}),el('button',{'class':'plain','aria-label':'Change: '+x.text.slice(0,60),text:'Change',onclick:function(){learn(x)}})])})))}))])}
+ [el('h1',{text:isNew?'What did I learn?':'Change this learning'}),el('label',{text:'And how will I use it?'},[t]),save,el('button',{text:isNew?'Close':'Cancel',onclick:leave})].forEach(function(k){box.appendChild(k)});
+ if(!isNew){var sure=false,del=el('button',{'class':'plain',text:'Delete it'});del.addEventListener('click',function(){if(!sure){sure=true;del.textContent='Tap again to delete for good';return}del.disabled=true;call('dropLearning',l.id).then(function(s){S=s;leave()},function(e){sure=false;fail(del,'Delete it')(e);err.textContent='Not deleted. '+e.message})});box.appendChild(del)}}
+var WRAP='white-space:pre-wrap;overflow-wrap:anywhere';
+// One learning a day, oldest first, then round again.
+function lesson(){
+ var a=learned().slice().reverse();if(!a.length)return null;
+ var x=a[Math.floor(Date.parse(S.today+'T12:00:00Z')/864e5)%a.length];
+ return el('section',{'class':'card stack',id:'lesson'},[el('h2',{text:'What I’ve learned'}),el('p',{'class':'text',style:WRAP,text:x.text}),el('p',{'class':'mute',text:'Where can I use this today?'}),
+  el('details',{},[el('summary',{text:'All my learnings ('+a.length+')'}),el('div',{'class':'stack',style:'margin-top:10px'},learned().map(function(y){return el('div',{},[el('p',{'class':'mute',text:nice(y.date)}),el('p',{'class':'text',style:WRAP,text:y.text}),el('button',{'class':'plain','aria-label':'Change: '+y.text.slice(0,60),text:'Change',onclick:function(){learn(y)}})])}))])])}
 function pending(){var cut=add(S.today,-14);return (S.worries||[]).filter(function(w){return w.date>=cut&&(!w.outcome||w.checked===S.today)})}
 function putWorry(w){return call('saveWorry',w).then(function(s){S=s})}
 function leave(){clearTimeout(timer);flow=null;draw();scrollTo(0,0)}
@@ -253,7 +252,6 @@ function drawFlow(){
  else{
   if(!flow.seen.length)flow.seen.push(stoic(w,[]));var q=STOIC[flow.seen[flow.seen.length-1]];
   kid(el('p',{'class':'say',text:q[0]}));kid(el('p',{'class':'mute',text:q[1]}));
-  var mineW=learned('worry');if(mineW.length)kid(el('p',{text:'You learned: '+mineW[(S.worries||[]).length%mineW.length].text}));
   if(w.step)kid(el('p',{text:'Your next step: '+w.step}));
   kid(el('p',{text:'It’s written down, so you can leave it here. I’ll ask in your evening check-in whether it happened.'}));
   kid(el('button',{'class':'main',text:'Done',onclick:leave}));
@@ -305,7 +303,7 @@ function draw(){
  up.hidden=!!flow;if(flow){drawFlow();return}
  var days=windowDays();app.textContent='';
  app.appendChild(el('header',{},[el('h1',{text:nice(S.today,true)})]));
- app.appendChild(remind());app.appendChild(tools());app.appendChild(ask());var th=teaching();if(!S.lastSync)app.appendChild(link2());if(th)app.appendChild(th);if(goals().length)app.appendChild(goalCard());var bk=book();if(bk)app.appendChild(bk);
+ app.appendChild(remind());app.appendChild(tools());var ls=lesson();if(ls)app.appendChild(ls);app.appendChild(ask());var th=teaching();if(!S.lastSync)app.appendChild(link2());if(th)app.appendChild(th);if(goals().length)app.appendChild(goalCard());
  app.appendChild(el('div',{'class':'grid'},M.map(function(m){return card(m,days)}).concat([worries(),held()])));
  app.appendChild(links());app.appendChild(table(days));
  if(S.lastSync){app.appendChild(el('p',{'class':'mute',text:'Numbers updated '+new Date(S.lastSync).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}));app.appendChild(link2())}
