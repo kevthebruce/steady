@@ -40,7 +40,7 @@ ol{margin:0;padding-left:22px;display:grid;gap:8px}
 .up{display:block;padding:24px 22px;border-radius:18px;background:var(--btn);color:var(--onbtn);font:650 27px/1.2 system-ui;text-decoration:none}.up small{display:block;margin-top:5px;font:16px system-ui;opacity:.85}.up:focus-visible{outline:3px solid var(--data);outline-offset:3px}
 .foot{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-top:10px}.foot a{color:var(--mute);font-size:15px;padding:10px 0}.foot .plain{color:var(--mute)}
 </style></head><body>
-<div class="wrapup" id="up"><a class="up" href="up/">Craving?<br>Up you get.<small>Tap here</small></a></div>
+<div class="wrapup" id="up"><a class="up" href="up/">Craving? Still up?<br>Up you get.<small>Tap here and I’ll talk you into bed</small></a></div>
 <main id="app"><p class="mute">Loading your days.</p></main>
 <script src="supabase.js"></script>
 <script>
@@ -104,7 +104,7 @@ function London(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Londo
 var READ=function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},KEEP=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function load(){
  return Promise.all([db.from('settings').select('*').maybeSingle(),db.from('days').select('*').order('date',{ascending:false}).limit(400),db.from('worries').select('*').order('date',{ascending:false}).limit(500),cravings(),db.from('learnings').select('id,date,text,snippets').order('date',{ascending:false}).order('id',{ascending:false}).limit(500)]).then(function(a){
-  var s=got(a[0])||{};var L=got(a[4]);KEEP('steady-me',{name:s.name||'',decided:s.decided||''});
+  var s=got(a[0])||{};var L=got(a[4]);KEEP('steady-me',{name:s.name||'',decided:s.decided||'',bed:forBed(s.goals||[],L,s.vow||'')});
   return {learnings:L,today:London(),vow:s.vow||'',goals:s.goals||[],reminders:s.reminders||[],problem:s.problem||'',lastSync:s.last_sync?Date.parse(s.last_sync):0,
    days:got(a[1]).reverse().map(function(d){return {date:d.date,sleepMin:d.sleep_min,restingHr:d.resting_hr,hrv:d.hrv,steps:d.steps,score:d.score,worry:d.worry}}),
    worries:got(a[2]).reverse().map(function(w){return Object.assign({},w,{checked:w.checked||''})})}})}
@@ -219,11 +219,15 @@ var ASKS=['Where can I use this today?','When did I last see this in myself?','W
 function sentences(t){
  var a;try{a=Array.from(new Intl.Segmenter('en-GB',{granularity:'sentence'}).segment(t),function(x){return x.segment})}catch(e){a=t.split(/(?<=[.!?])\s+|\n+/)}
  return a.map(function(x){return x.trim()}).filter(Boolean).reduce(function(o,x){if(o.length&&(x.length<15||o[o.length-1].length<15))o[o.length-1]+=' '+x;else o.push(x);return o},[])}
-function snippets(){
- var out=[];learned().forEach(function(l){
+function snippets(L){
+ var out=[];(L||learned()).forEach(function(l){
   var w=(Array.isArray(l.snippets)?l.snippets:[]).filter(function(x){return x&&x.t});
   (w.length?w:sentences(l.text).map(function(t,i){return {t:t,q:ASKS[(i+l.text.length)%ASKS.length]}})).forEach(function(x){out.push({k:l.id+'|'+x.t,l:l.id,t:String(x.t),q:String(x.q||ASKS[0])})})});
  return out}
+// What the bedtime circle may say in Kev's own words: his health goal, his vow, and any learning about sleep, rest or cravings.
+function forBed(g,L,vow){
+ var h=g.filter(function(x){return /^health:/i.test(x)}).map(function(x){return {t:x.slice(7).trim(),by:'My own goal'}});if(vow)h.push({t:vow,by:'My vow. It starts with a good night’s sleep'});
+ return h.concat(snippets(L).filter(function(x){return /\b(sleep\w*|bed|bedtime|(?<!the )rest|rested|resting|recover\w*|tired\w*|refill|recharge|crav\w*|snack\w*|sugar|late night)\b/i.test(x.t)&&x.t.length<=170}).map(function(x){return {t:x.t,by:'From what I’ve learned'}})).filter(function(x){return x.t}).slice(0,40)}
 // Shows the one seen longest ago, and avoids the same learning twice in a row. What has been seen is kept on the phone.
 function choose(another){
  var a=snippets(),log=READ('steady-seen',{});if(!a.length)return null;
@@ -295,9 +299,19 @@ function table(days){
  var t=el('table',{},[el('tr',{},['Day','Sleep','Resting','HRV','Steps','Score'].map(function(h){return el('th',{text:h})}))]);
  days.slice().reverse().forEach(function(d){t.appendChild(el('tr',{},[nice(d.date)].concat(M.map(function(m){return !has(d,m.k)?'':m.k==='sleepMin'?hm(d[m.k]):num(d[m.k])})).map(function(c){return el('td',{text:c})})))});
  return el('details',{'class':'card'},[el('summary',{text:'See the numbers'}),el('div',{'class':'scroll'},[t])])}
+// Did the circle lead to more sleep? Needs five nights of each before it says anything. A night belongs to the day Kev wakes up.
+function listened(){
+ var on={},first='';READ('steady-up',[]).forEach(function(x){
+  if(!x||x.out!=='held')return;
+  var h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',hourCycle:'h23'}).format(x.t));if(h>=6&&h<18)return;
+  var d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(x.t);if(h>=18)d=add(d,1);on[d]=1;if(!first||d<first)first=d});
+ var a=[],b=[];S.days.forEach(function(d){if(first&&d.date>=first&&Number(d.sleepMin)>0)(on[d.date]?a:b).push(Number(d.sleepMin))});
+ if(a.length<5||b.length<5)return 'Over time, this will show whether you sleep longer on the nights you finish the circle.';
+ var x=mean(a)-mean(b);
+ return 'On the '+a.length+' nights you finished the circle you slept '+hm(mean(a))+' on average, '+(Math.abs(x)<15?'about the same as':hm(Math.abs(x))+(x>0?' more than':' less than'))+' on other nights.'}
 function held(){
  var a=READ('steady-up',[]),h=a.filter(function(x){return x.out==='held'}).length;
- return el('section',{'class':'card'},[el('h2',{text:'Cravings'}),a.length?el('p',{'class':'big',text:'Held firm '+h}):null,el('p',{'class':'mute',text:a.length?'Out of '+a.length+'. This number never goes back to zero.':'Each time you hold firm, it counts here.'})])}
+ return el('section',{'class':'card'},[el('h2',{text:'Late nights'}),a.length?el('p',{'class':'big',text:'Held firm '+h}):null,el('p',{'class':'mute',text:a.length?'Out of '+a.length+'. This number never goes back to zero.':'Each time you hold firm, it counts here.'}),el('p',{style:'margin-top:8px',text:listened()})])}
 // Google: one small job, once an hour. The code carries a key that can only add numbers, never read anything.
 function script(k){return ['// Steady: sends your numbers to the Steady app once an hour.','function sendToSteady() {','  try { refresh(); } catch (e) {}','  var s = getState();',"  var r = UrlFetchApp.fetch('"+URL_+"/rest/v1/rpc/steady_ingest', {","    method: 'post', contentType: 'application/json', muteHttpExceptions: true,","    headers: { apikey: '"+KEY+"' },","    payload: JSON.stringify({ p_key: '"+k+"',","      p_state: { days: s.days, worries: s.worries, vow: s.vow, goals: s.goals, reminders: s.reminders, problem: s.problem } })","  });","  if (r.getResponseCode() >= 300) throw new Error('Steady said: ' + r.getContentText());","  Logger.log('Sent to Steady: ' + r.getContentText());",'}','function startSteady() {','  ScriptApp.getProjectTriggers().forEach(function (t) {',"    if (t.getHandlerFunction() === 'sendToSteady') ScriptApp.deleteTrigger(t);",'  });',"  ScriptApp.newTrigger('sendToSteady').timeBased().everyHours(1).create();",'  sendToSteady();','}'].join(String.fromCharCode(10))}
 function google(){

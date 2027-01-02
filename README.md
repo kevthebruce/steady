@@ -4,7 +4,7 @@ Kev's daily app. This repo is public, so nothing personal lives in it: personal 
 
 - `index.html`: the whole app. Craving button, sign-in, vow, score, worries, goals and charts.
 - Learnings: a private record of what Kev learns from books, in the `learnings` table. Each is broken into snippets, and a different one is shown each day near the top. Written snippets go in the `snippets` column as `[{t, q}]`; without them, each sentence is one. Changing a learning clears its written snippets. The `kind` column is no longer used.
-- `up/`: the craving page. Hold the circle, stand up, get a glass of water. Works offline; the main page copies its log to the account.
+- `up/`: the bedtime page, for cravings and for staying up too late. Holding the circle shows reasons to go to bed, a new one every six seconds; letting go unwinds it. The general reasons are in `WHY`. Kev's goal and his learnings about rest come from the account through the phone. The main page compares sleep on the nights he finished the circle with other nights, worked out on the phone. Then stand up, get a glass of water, go to bed. Works offline; the main page copies its log to the account.
 - `supabase.js`: supabase-js 2.121.0, unmodified, MIT licence.
 - Google link: the app makes a small script that Kev's Google Apps Script runs hourly. It posts sleep, heart rate and steps to `steady_ingest`, with a key that can only add. Entries made in Steady are never overwritten.
 - `old.html`: the earlier Steady, kept for the sleep recording, reminder setup and old entries, which are stored only on the phone.
