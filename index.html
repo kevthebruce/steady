@@ -317,7 +317,7 @@ function door(first,note){
   (first?fetch(URL_+'/functions/v1/claim',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(who)}).then(function(x){return x.json().then(function(j){if(!x.ok)throw new Error(j.message||'That did not work. Try again.')})}):Promise.resolve()).then(function(){return db.auth.signInWithPassword(who)}).then(got).then(start).catch(function(x){go.disabled=false;err.hidden=false;err.textContent=/invalid login/i.test(x.message)?'That email and password don’t match.':x.message})});
  app.textContent='';app.appendChild(f);foot(false)}
 function foot(inn){
- var g=READ2('steady-home');app.appendChild(el('nav',{'class':'foot'},[el('a',{href:'old.html',text:'Sleep recording and reminders'}),/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)?el('a',{href:g,text:'Old Google version'}):null,inn?el('button',{'class':'plain',text:'Sign out',onclick:function(){db.auth.signOut({scope:'local'}).then(function(){try{localStorage.removeItem('steady-me');localStorage.removeItem('steady-learn');localStorage.removeItem('steady-seen')}catch(e){}S=null;door(false)})}}):null]))}
+ var g=READ2('steady-home');app.appendChild(el('nav',{'class':'foot'},[el('a',{href:'old.html',text:'Reminder setup and old entries'}),/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(g)?el('a',{href:g,text:'Old Google version'}):null,inn?el('button',{'class':'plain',text:'Sign out',onclick:function(){db.auth.signOut({scope:'local'}).then(function(){try{localStorage.removeItem('steady-me');localStorage.removeItem('steady-learn');localStorage.removeItem('steady-seen')}catch(e){}S=null;door(false)})}}):null]))}
 function READ2(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function draw(){
  up.hidden=!!flow;if(flow){drawFlow();return}
@@ -329,6 +329,8 @@ function draw(){
  if(S.lastSync){app.appendChild(el('p',{'class':'mute',text:'Numbers updated '+new Date(S.lastSync).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}));app.appendChild(link2())}
  foot(true)}
 var seen=Date.now(),up=document.getElementById('up');
+// The sleep recording sits at the very top too, so it is there before sign-in and before anything loads.
+up.appendChild(el('a',{'class':'up',href:'sleep/',style:'margin-top:12px;background:#14233a;color:#dce6f3'},[document.createTextNode('Help me sleep'),el('small',{text:'Play Hosta, 30 minutes or 8'})]));
 function start(){return load().then(function(s){KEEP('steady-been',1);S=s;draw()}).catch(function(e){app.textContent='';app.appendChild(el('p',{role:'alert',text:'Could not load your days. '+e.message}));app.appendChild(el('button',{text:'Try again',onclick:start}));foot(true)})}
 // Coming back to a page left open: fetch the new day.
 document.addEventListener('visibilitychange',function(){if(document.hidden||!S||Date.now()-seen<6e5||busy())return;seen=Date.now();load().then(function(s){if(busy())return;S=s;draw()}).catch(function(){})});

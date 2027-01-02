@@ -7,7 +7,8 @@ Kev's daily app. This repo is public, so nothing personal lives in it: personal 
 - `up/`: the craving page. Hold the circle, stand up, get a glass of water. Works offline; the main page copies its log to the account.
 - `supabase.js`: supabase-js 2.121.0, unmodified, MIT licence.
 - Google link: the app makes a small script that Kev's Google Apps Script runs hourly. It posts sleep, heart rate and steps to `steady_ingest`, with a key that can only add. Entries made in Steady are never overwritten.
-- `old.html`: the earlier Steady, kept for the sleep recording, reminder setup and old entries, which are stored only on the phone.
+- `sleep/`: plays the Hosta sleep recording in the app. Linked at the top of the main page, and can be added to the Home Screen as its own icon. `hosta/hosta-long.mp3` (30 minutes) is `hosta-short.mp3` followed by its own waves, with its closing lines repeated three times.
+- `old.html`: the earlier Steady, kept for reminder setup and old entries, which are stored only on the phone.
 - `sw.js`, `manifest.webmanifest`: notifications and the Home Screen icon.
 - `teachings.json`: the eight-week course (56 days). Day index = days since `startDate` mod 56.
 - `send.mjs` and `.github/workflows/remind.yml`: send the two notifications on a schedule.
