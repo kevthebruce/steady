@@ -20,7 +20,7 @@ h1{font-size:34px;line-height:1.15;margin:0;color:var(--acc);letter-spacing:-.01
 #c.full{animation:glow 1.6s ease-out 1}@keyframes glow{0%{box-shadow:0 0 0 0 var(--acc)}35%{box-shadow:0 0 60px 6px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
 @media(prefers-reduced-motion:reduce){.say.new,#c.full{animation:none}}
 .go{width:100%;min-height:60px;margin-top:18px;border:0;border-radius:14px;background:var(--acc);color:var(--on);font:600 20px -apple-system,system-ui,sans-serif;cursor:pointer}
-.row{display:flex;justify-content:space-between;width:100%;margin-top:6px}.ln{border:0;background:none;padding:12px 0;min-height:46px;color:var(--acc);font:16px -apple-system,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+[hidden]{display:none}.row{display:flex;justify-content:space-between;width:100%;margin-top:6px}.ln{border:0;background:none;padding:12px 0;min-height:46px;color:var(--acc);font:16px -apple-system,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px}main:focus-visible{outline:0}
 @media(max-height:720px){main{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:10px}h1{font-size:27px}.say{font-size:19px;min-height:7.2em;margin-top:8px}#c{width:min(64vw,36dvh)}#t{font-size:20px}#n{font-size:15px}.mid{padding:0 26px}#s{font-size:16px;margin-top:8px}.go{min-height:52px;margin-top:8px}.row{margin-top:0}}
 </style></head><body><main id="m" tabindex="-1"></main>
@@ -81,9 +81,11 @@ function up(){id=null;view(`<h1>Up you get${me.name?', '+safe(me.name):''}.</h1>
  c.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on()}});c.addEventListener('keyup',off);
  c.addEventListener('click',e=>{if(e.detail===0&&p<1&&!hold){tapped=true;p=Math.min(1,p+1/ORDER.length+1e-9);if(p<1)tell();paint()}});label()}
 function why(){const q=LINES[load().length%LINES.length];view(`<h1>You've already decided.</h1><p>Bed. ${safe(me.decided)||'No sugar tonight.'} There's nothing to debate.</p><p>You love being awake, and that's a good thing to love. A proper night's sleep gives you a better day of it tomorrow. The music will still be there.</p><p>I'm full, so this isn't hunger. It's just sugar. Man-made sugar. It won't keep me awake, and the craving passes whether I eat or not.</p><p>I'm happy. I love my life.<br>I always regret the sugar.<br>I never regret a run.<br><strong>I never regret discipline.</strong></p><p style="font-size:22px;line-height:1.35">${q[0]}</p><p class="mute" style="margin-top:4px">${q[1]}</p><div class="sp"></div><button class="go" data-go="up">Right. Up I get</button><p class="mute">Properly hungry? Eat something decent. That's not a slip.</p><button class="ln" data-go="home" style="text-align:left">Close</button>`,'read')}
-function night(){const ok=log('held');view(`<div class="sp"></div><h1 style="font-size:44px">Good night${me.name?', '+safe(me.name):''}.</h1><p style="font-size:22px">Good choice. Sleep well.</p>${ok?'':'<p class="mute">Your phone would not save this one.</p>'}<button class="go" data-go="home">Done</button><button class="ln" data-go="had">Actually, I had some sugar</button><div class="sp"></div>`)}
+function night(){const ok=log('held');view(`<div class="sp"></div><h1 style="font-size:44px">Good night${me.name?', '+safe(me.name):''}.</h1><p style="font-size:22px">Good choice. Sleep well.</p>${ok?'':'<p class="mute">Your phone would not save this one.</p>'}<button class="go" id="z" data-go="sleep" hidden>Play my sleep recording</button><button class="go" id="d" data-go="home">Done</button><button class="ln" data-go="had">Actually, I had some sugar</button><div class="sp"></div>`);
+ // Offered only when the sleep page is there and the phone is online.
+ fetch('../sleep/',{method:'HEAD'}).then(x=>{const z=$('z');if(x.ok&&z){z.hidden=false;$('d').className='ln'}}).catch(()=>{})}
 function had(){log('had');view(`<div class="sp"></div><h1>Noted. Carry on.</h1><p>That was one evening, not who you are. Fill the glass tomorrow and go again.</p><button class="go" data-go="home">Done</button><div class="sp"></div>`)}
-const GO={up,why,night,had,home(){location.href='../'}};
+const GO={up,why,night,had,home(){location.href='../'},sleep(){location.href='../sleep/'}};
 m.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)GO[b.dataset.go](b)});
 up();
 // Reopened after a while: start again at the circle.
